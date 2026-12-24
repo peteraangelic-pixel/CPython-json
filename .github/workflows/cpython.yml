@@ -16,3 +16,27 @@ jobs:
           persist-credentials: false
       - run: nproc && lscpu
       - run: bash scripts/build-cpython.sh
+      - uses: actions/checkout@v4
+        with:
+          repository: simdjson/simdjson
+          ref: 980f2ad3afb12729157b44ed33d2bac41b67b54b
+          path: work/simdjson
+          persist-credentials: false
+      - run: |
+          cargo build --release --locked
+          export RAYON_NUM_THREADS=$(nproc)
+          mkdir -p work/results
+          lab=target/release/cpython-json-lab
+          base=work/build/main
+          candidate=work/build/candidate
+          twitter=work/simdjson/jsonexamples/twitter.json
+          "$lab" check "$base/python" "$candidate/python" | tee work/results/check.txt
+          "$lab" bench "$twitter" work/results/cpython.json "$base/python" "$candidate/python"
+          "$lab" paired "$twitter" work/results/paired.json "$base/python" \
+            "$base"/Modules/_json.*.so "$candidate"/Modules/_json.*.so
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cpython-samples
+          path: work/results/
+          if-no-files-found: error
