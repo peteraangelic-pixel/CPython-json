@@ -63,3 +63,16 @@ Uruchomiono skrypty `bm_deltablue/run_benchmark.py` i `bm_richards/run_benchmark
 Pyperf ostrzegł o rozrzucie w obu obciążeniach. Wynik DeltaBlue z pierwszych dwóch serii pozostaje sygnałem do sprawdzenia. Richards ma dodatni wynik w obu sposobach pomiaru, którego wielkość wymaga dalszych powtórzeń.
 
 [Porównanie DeltaBlue](pyperf-deltablue.txt) · [Porównanie Richards](pyperf-richards.txt)
+
+## Sprawdzenie unieważnionego wpisu
+
+Próba `stale_version_probe.py` rozgrzewa jeden typ, zmienia jego klasę przed awansem do dwóch typów i sprawdza poprawność odczytów przed ponownym rozgrzaniem. Uruchom ją raz bazą i raz zbudowanym prototypem.
+
+```bash
+"$BASE_PYTHON" "$EXPERIMENT/stale_version_probe.py"
+"$CANDIDATE_BUILD/python" "$EXPERIMENT/stale_version_probe.py"
+gcc -std=c11 -DPy_BUILD_CORE -I"$CANDIDATE_BUILD" -I"$CPYTHON_SRC/Include" \
+    -I"$CPYTHON_SRC/Include/internal" -fsyntax-only "$EXPERIMENT/cache_layout_probe.c"
+```
+
+[Zapis próby](stale_version_probe.txt) · [Ocena wyniku](../../../docs/ARENA_PLAN_REVIEW.md)
