@@ -38,6 +38,7 @@ jobs:
       - name: Validate and measure the modules
         env:
           LAB_ROUNDS: 12
+          SCANNER_TARGET: x86-64-v3
         run: |
           compilers=(gcc)
           if command -v gcc-14 >/dev/null && [[ $(realpath "$(command -v gcc-14)") != "$(realpath "$(command -v gcc)")" ]]; then
@@ -71,6 +72,7 @@ jobs:
           path: |
             work/scanner-compilers-*/environment.txt
             work/scanner-compilers-*/**/version.txt
+            work/scanner-compilers-*/**/target.txt
             work/scanner-compilers-*/**/*.json
             work/scanner-compilers-*/**/build.log
             work/scanner-compilers-*/**/vectorization.txt

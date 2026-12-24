@@ -12,6 +12,14 @@ if (($# == 0)); then
     exit 2
 fi
 expected=e67114d12f1301e507ca75b86ab199cafaa92c41
+case "${SCANNER_TARGET:-}" in
+    '') target_flags=() ;;
+    x86-64|x86-64-v2|x86-64-v3|x86-64-v4) target_flags=("-march=$SCANNER_TARGET") ;;
+    *)
+        printf 'Unsupported SCANNER_TARGET %s\n' "$SCANNER_TARGET" >&2
+        exit 2
+        ;;
+esac
 test "$(git -C "$baseline_source" rev-parse HEAD)" = "$expected"
 if ! git -C "$baseline_source" diff --quiet "$expected" -- Modules/_json.c; then
     printf '%s\n' 'Expected a clean baseline _json.c.' >&2
@@ -36,6 +44,8 @@ suffix=$("$runtime/python" -c 'import sysconfig; print(sysconfig.get_config_var(
     "$runtime/python" -VV
     printf 'CPython %s\n' "$expected"
     printf 'LAB_ROUNDS=%s\n' "${LAB_ROUNDS:-12}"
+    printf 'SCANNER_TARGET=%s\n' "${SCANNER_TARGET:-default}"
+    taskset -pc "$$"
     sha256sum "$out/base.c" "$patched_source" "$corpus"
 } > "$out/environment.txt"
 
@@ -44,16 +54,17 @@ for compiler in "$@"; do
     compiler=$(command -v "$compiler")
     mkdir "$out/$label"
     "$compiler" --version > "$out/$label/version.txt"
+    "$compiler" "${target_flags[@]}" -Q --help=target > "$out/$label/target.txt"
     for mode in default no-loop-vectorize; do
-        flags=
-        if [[ $mode == no-loop-vectorize ]]; then flags=-fno-tree-loop-vectorize; fi
+        flags=("${target_flags[@]}")
+        if [[ $mode == no-loop-vectorize ]]; then flags+=(-fno-tree-loop-vectorize); fi
         for variant in base patched; do
             source="$out/base.c"
             if [[ $variant == patched ]]; then source=$patched_source; fi
             output="$out/$label/$mode/$variant"
             mkdir -p "$output"
             make -C "$runtime" -f Makefile -f "$root/scripts/scanner-compiler.mk" scanner-module \
-                "SCANNER_SOURCE=$source" "SCANNER_OUTPUT=$output" "SCANNER_FLAGS=$flags" \
+                "SCANNER_SOURCE=$source" "SCANNER_OUTPUT=$output" "SCANNER_FLAGS=${flags[*]}" \
                 "CC=$compiler" > "$output/build.log" 2> "$output/vectorization.txt"
             objdump -dSl --disassemble=scanstring_unicode "$output/_json$suffix" \
                 > "$output/scanstring.asm"
