@@ -64,3 +64,44 @@ Powtórzenie w Actions na Intel Xeon Platinum 8573C dało dla telemetrii 7,46% o
 2. **Izolacja kosztów.** Zbudować bazę, samą poprawkę importów, samą poprawkę JSON i oba warianty razem. Przeplatać próby rozruchu, trafienia i chybienia w różnych katalogach oraz rzeczywiste importy. Sprawdzić również Windows i tryb `-vv`. Włączyć pełne testy importlib i JSON przed rozważeniem zgłoszenia zmian.
 3. **NDJSON.** Rozdzielić koszty alokacji, parsowania i odczytu pól. Sprawdzić warianty 4, 16 i 64 KiB, raportować pamięć na wątek oraz liczbę przejść na domyślny alokator. Osobno zbadać selektywny odczyt przez simdjson On Demand z jawnie określonym zakresem walidacji.
 4. **Próg publikacji wyników.** Celem jest co najmniej 10% krótszy czas wybranego rzeczywistego obciążenia w powtarzanych seriach przy zgodności wyników. Przed uogólnieniem sprawdzić konfiguracje z PGO i LTO, x86‑64 i ARM64 oraz próbki niezależne od użytych do wyboru algorytmu. Zachować również niekorzystne wyniki.
+
+## Aktualizacja po izolowanych przebiegach w Actions (GCC 15.2.0)
+
+Przebieg [`51509057403`](https://github.com/peteraangelic-pixel/CPython-json/actions/runs/51509057403) na **Ubuntu 26.04.1 LTS**, **GCC 15.2.0** i **AMD EPYC 9V45** (`enable_pgo=0`) rozdzielił obie łatki i uruchomił raport wektoryzacji (`-fopt-info-vec-optimized`) oraz rozszerzoną kontrolę **30 160 przypadków** (`import-only` i `json-only` uzyskały po `30160 matching values and error positions`).
+
+### Wyjaśnienie rozbieżności między GCC 14.2 a GCC 15.2.0
+
+- `vec-main.txt` i `vec-import-only.txt`: `505:35: optimized: loop vectorized using 32 byte vectors` (×3).
+- `vec-json-only.txt`: `515:35: optimized: loop vectorized using 32 byte vectors` oraz `530:25: optimized: loop vectorized using 32 byte vectors` (×3).
+
+**GCC 15.2.0 sam wektoryzuje niezmodyfikowaną pętlę skalarną `scanstring_unicode` wektorami 32-bajtowymi.** Lokalny GCC 14.2 tego nie robił, co tłumaczy odwrócenie wyniku na długich napisach.
+
+### Izolowane wyniki (`51509057403`)
+
+| Benchmark | `import-only` vs `main` | `json-only` vs `main` | `json-only` (`paired`) |
+|---|---:|---:|---:|
+| `import_missing` | **+18,75%** (IQR 0,44 pp, 12/12) | −0,27% (5/12) | — |
+| `import_cli_stack` | **+1,00%** (IQR 0,82 pp, 12/12) | −0,32% (3/12) | — |
+| `import_asyncio` | +0,65% (IQR 1,24 pp, 8/12) | +0,12% (7/12) | — |
+| `startup_default` | +0,41% (IQR 0,40 pp, 9/12) | −0,25% (3/12) | — |
+| `startup_no_site` | −0,01% (IQR 0,49 pp, 6/12) | −0,16% (5/12) | — |
+| `json_mixed_lengths` (0–256 B) | −0,30% (5/12) | **+17,58%** (IQR 3,85 pp, 12/12) | **+16,20%** (12/12) |
+| `json_small` | +0,79% (9/12) | +2,10% (11/12) | +0,56% (11/12) |
+| `json_short_fields` | +0,09% (6/12) | −0,64% (3/12) | −0,85% (1/12) |
+| `json_twitter` | −0,78% (3/12) | −0,56% (4/12) | +0,07% (6/12) |
+| `json_escaped_text` | −1,42% (2/12) | −0,70% (2/12) | +0,86% (10/12) |
+| `json_wide_text` | −0,34% (5/12) | **−25,08%** (IQR 2,00 pp, 0/12) | **−26,51%** (0/12) |
+| `json_ascii_text` | +0,27% (8/12) | **−34,42%** (IQR 1,25 pp, 0/12) | **−36,44%** (0/12) |
+| `json_latin1_text` | +0,34% (8/12) | **−45,31%** (IQR 1,83 pp, 0/12) | **−48,01%** (0/12) |
+
+Wnioski:
+- `deliverables/cpython-import.patch` jest gotowa do weryfikacji z **PGO+LTO** (`pgo=1`) jako najbardziej dojrzały kandydat upstreamowy — brak regresji rozruchu po izolacji.
+- `deliverables/cpython-json.patch` **nie nadaje się** do zgłoszenia w obecnej formie: przyspiesza średnie napisy (`json_mixed_lengths` +17,58%), ale spowalnia długie napisy o 25–48% pod GCC 15.2.0 (włącznie z niedotkniętą ścieżką `json_wide_text`).
+
+### NDJSON z adnotacjami środowiska (`51509053894`)
+
+Na **Intel Xeon 6975P-C** (`Ubuntu 26.04.1 LTS`, **GCC 15.2.0**, `scratch_bytes=65536`, `arch_flag=<default>`, ASan+UBSan OK):
+- `telemetry`: `yyjson` 67,70 ns/row vs scratch **+7,04%** (IQR 1,04 pp, 12/12), `yyjson_pool` 65,34 ns/row vs scratch **+3,71%** (IQR 0,83 pp, 11/12), `simdjson_dom` 73,17 ns/row vs scratch **+14,20%** (IQR 1,23 pp, 12/12), `yyjson_scratch` **62,91 ns/row**.
+- `twitter`: `yyjson` 1972,35 ns/row vs scratch **+2,70%** (IQR 0,51 pp, 12/12), `yyjson_pool` 1911,97 ns/row vs scratch −0,15% (5/12), `simdjson_dom` **1242,30 ns/row** vs scratch **−54,02%** (IQR 0,70 pp, 0/12).
+
+Osobny plan dla V8 (`JSON.parse`): [docs/V8_JSON_PLAN.md](docs/V8_JSON_PLAN.md).
