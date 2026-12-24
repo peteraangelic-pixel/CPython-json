@@ -113,4 +113,38 @@ Na **Intel Xeon 6975P-C** (`Ubuntu 26.04.1 LTS`, **GCC 15.2.0**, `scratch_bytes=
 | [`51509053894`](https://github.com/peteraangelic-pixel/CPython-json/actions/runs/51509053894) | Intel Xeon 6975P-C | default | 64 KiB | **+7,04%** (12/12) | +3,71% (11/12) | +14,20% (12/12) | **0,00%** | +2,70% (12/12) | −54,02% (0/12) |
 | [`51522962402`](https://github.com/peteraangelic-pixel/CPython-json/actions/runs/51522962402) | Intel Xeon 6973P-C | `x86-64-v3` | 64 KiB | **+6,96%** (12/12) | +4,25% (12/12) | +8,76% (11/12) | **0,00%** | +2,77% (11/12) | −48,47% (0/12) |
 
-Osobny plan dla V8 (`JSON.parse`): [docs/V8_JSON_PLAN.md](docs/V8_JSON_PLAN.md).
+Osobny plan dla V8 (`JSON.parse` / `JSON.stringify`): [docs/V8_JSON_PLAN.md](docs/V8_JSON_PLAN.md).
+
+## Weryfikacja `import-only` z PGO + LTO (`51522950779`)
+
+Przebieg [`51522950779`](https://github.com/peteraangelic-pixel/CPython-json/actions/runs/51522950779) (**Ubuntu 26.04.1 LTS**, **GCC 15.2.0**, **AMD EPYC 9V45**, `enable_pgo=1`, `variants="main import-only"`, **SUCCESS**, 19m 34s, `30 160 / 30 160` zgodności):
+
+- **`import_missing`:** **`+16,77%`** (IQR 0,85 pp, **12/12**, `2,546 → 2,113 µs`)
+- **`import_cli_stack`:** **`+0,95%`** (IQR 2,26 pp, **9/12**, `23,750 → 23,661 ms`)
+- `import_asyncio`: `+0,08%` (IQR 1,93 pp, 6/12)
+- `startup_default`: `−0,54%` (IQR 2,13 pp, 5/12)
+- `startup_no_site`: `+0,27%` (IQR 1,82 pp, 8/12)
+
+Łatka `deliverables/cpython-import.patch` utrzymuje zysk pod PGO+LTO bez istotnej regresji rozruchu — jest gotowym kandydatem do zgłoszenia w upstreamie CPythona.
+
+### Nieoczekiwane odkrycie w samym `main` pod PGO + LTO!
+
+Porównując **czysty `main` bez żadnych łatek** na dokładnie tym samym CPU (`AMD EPYC 9V45`), tym samym `GCC 15.2.0` i commicie CPythona `e67114d`:
+
+| Benchmark (`main`) | `enable_pgo=0` (`51509057403`) | `enable_pgo=1` (`51522950779`) | Stosunek PGO / bez PGO |
+|---|---:|---:|---:|
+| `json_short_fields` | 329,872 µs | **282,455 µs** | **0,86×** *(szybciej)* |
+| `json_escaped_text` | 121,075 µs | **111,127 µs** | **0,92×** *(szybciej)* |
+| `json_numbers` | 498,403 µs | **471,299 µs** | **0,95×** *(szybciej)* |
+| **`json_mixed_lengths`** | 107,372 µs | **234,769 µs** | **`2,19× wolniej`** |
+| **`json_ascii_text`** | 9,846 µs | **40,897 µs** | **`4,15× wolniej`** |
+| **`json_latin1_text`** | 11,184 µs | **48,596 µs** | **`4,35× wolniej`** |
+| **`json_wide_text`** | 11,302 µs | **93,837 µs** | **`8,30× wolniej`** |
+
+Ponadto niezmodyfikowany `_json.c` wykazał między dwoma przebiegami PGO+LTO wahania `−5,24%` na `json_ascii_text` oraz `+3,19%` na `json_short_fields` — efekt wrażliwości profilu PGO i układu kodu. To bardzo silna przesłanka, że **PGO+LTO w CPythonie traci auto-wektoryzację 32-bajtową w pętli `scanstring_unicode`** (prawdopodobnie z powodu krótkich ciągów w zestawie treningowym PGO). Kolejny logiczny test to `variants="main json-only" pgo="1"` (plus zbadanie `disasm-main.txt` z kompilacji PGO).
+
+## Pierwszy pomiar V8 w Actions (`51524183047`)
+
+Na **AMD EPYC 9V45** (`cpython-json-lab v8`, `LAB_ROUNDS=2`, `scripts/worker_v8.js`):
+- `JSON.stringify` okazał się wąskim gardłem: **`wide_text` 12,56× wolniej** niż `JSON.parse` (284,2 vs 22,6 µs), **`numbers` 2,89× wolniej** (280,6 vs 97,0 µs), **`twitter` 2,26× wolniej** (1,679 vs 0,742 ms).
+- Szczegóły i plan profilowania: [docs/V8_JSON_PLAN.md](docs/V8_JSON_PLAN.md).
