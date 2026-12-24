@@ -34,3 +34,5 @@ Na Intel Xeon Platinum 8573C, przy domyślnym celu GCC 14.2, włączenie wektory
 | Długie Latin‑1 | +61,2% | +59,6% |
 | Mieszane długości | +31,7% | +29,1% |
 | Krótkie pola | −4,9% | −6,3% |
+
+Powtórzenie z jawnym celem `x86-64-v3` na tym samym lokalnym GCC 14.2 dało **+58,8% dla ASCII i +61,5% dla Latin‑1** przy domyślnej wektoryzacji oraz **+58,7% i +57,5%** po wyłączeniu wektoryzacji pętli. Długie napisy wygrały w każdej z ośmiu rund w obu konfiguracjach. [Próbki z celem x86-64-v3](../results/scanner-compiler/local-gcc14-x86-64-v3)

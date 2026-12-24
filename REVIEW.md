@@ -114,3 +114,7 @@ Na **Intel Xeon 6975P-C** (`Ubuntu 26.04.1 LTS`, **GCC 15.2.0**, `scratch_bytes=
 | [`51522962402`](https://github.com/peteraangelic-pixel/CPython-json/actions/runs/51522962402) | Intel Xeon 6973P-C | `x86-64-v3` | 64 KiB | **+6,96%** (12/12) | +4,25% (12/12) | +8,76% (11/12) | **0,00%** | +2,77% (11/12) | −48,47% (0/12) |
 
 Osobny plan dla V8 (`JSON.parse`): [docs/V8_JSON_PLAN.md](docs/V8_JSON_PLAN.md).
+
+### Łatka do importów po włączeniu PGO i LTO
+
+Izolowana łatka do importlib skróciła wyszukiwanie brakującego modułu o **16,77%** w medianie par przy PGO i LTO. Wygrała 12 z 12 rund, z rozstępem międzykwartylowym 0,85 pp. Zmiana czasu rozruchu wyniosła −0,54% z `site` i +0,27% bez `site`. Zestaw importów narzędzi CLI osiągnął +0,95%, a asyncio +0,08%. Te wyniki wskazują zysk w samym wyszukiwaniu. Całe wywołania wymagają dalszych pomiarów. [Przebieg Actions](https://github.com/peteraangelic-pixel/CPython-json/actions/runs/51522950779) · [Próbki](results/actions/51522950779)
