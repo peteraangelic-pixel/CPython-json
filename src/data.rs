@@ -186,6 +186,21 @@ pub fn documents(twitter: &Path) -> Result<Vec<(&'static str, String)>> {
         ("json_twitter", twitter),
     ])
 }
+pub fn scanner_documents(
+    twitter: &Path,
+    catalog: Option<&Path>,
+) -> Result<Vec<(&'static str, String)>> {
+    let mut cases = documents(twitter)?;
+    if let Some(path) = catalog {
+        let catalog = fs::read_to_string(path)?;
+        ensure!(!catalog.is_empty(), "empty catalog");
+        let bmp = "zażółć gęślą jaźń — Καλημέρα ".repeat(35);
+        cases.push(("json_bmp_text", serde_json::to_string(&vec![bmp; 70])?));
+        cases.push(("json_citm_catalog", catalog));
+    }
+    Ok(cases)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
