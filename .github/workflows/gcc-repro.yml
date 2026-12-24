@@ -17,36 +17,38 @@ jobs:
       - run: |
           gcc --version | head -n 1
           lscpu | grep -E '^(Model name|Architecture|CPU\(s\)):'
-          OUT_DIR="$PWD/work/gcc-pgo-repro" bash experiments/gcc-pgo-repro/run.sh | tee work/repro.log
+          OUT_DIR="$PWD/work/gcc15" CC=gcc bash experiments/gcc-pgo-repro/run.sh | tee work/gcc15.log
+          if command -v gcc-14 >/dev/null 2>&1; then
+            OUT_DIR="$PWD/work/gcc14" CC=gcc-14 bash experiments/gcc-pgo-repro/run.sh | tee work/gcc14.log
+          fi
         shell: bash
       - name: Publish annotations
         if: always()
         shell: bash
         run: |
-          out="$PWD/work/gcc-pgo-repro"
-          if [[ -f "$out/bench_plain.txt" ]]; then
-            echo "::notice title=plain::$(grep '^summary ' "$out/bench_plain.txt" | paste -sd '|' -)"
-          fi
-          if [[ -f "$out/bench_pgo.txt" ]]; then
-            echo "::notice title=pgo::$(grep '^summary ' "$out/bench_pgo.txt" | paste -sd '|' -)"
-          fi
-          if [[ -f "$out/vec_plain.txt" ]]; then
-            v=$(grep -iE "optimized: loop vectorized|unsupported control flow" "$out/vec_plain.txt" | head -n 12 | paste -sd '|' -)
-            echo "::notice title=vec_plain::${v:-none}"
-          fi
-          if [[ -f "$out/vec_pgo.txt" ]]; then
-            v=$(grep -iE "optimized: loop vectorized|unsupported control flow" "$out/vec_pgo.txt" | head -n 12 | paste -sd '|' -)
-            echo "::notice title=vec_pgo::${v:-none}"
-          fi
-          if [[ -f work/repro.log ]]; then
-            cnts=$(awk '/ymm\/zmm counts/{flag=1; print; next} /^---/{flag=0} flag{print}' work/repro.log | tr '\n' '|' | sed 's/  */ /g')
-            echo "::notice title=simd_counts::$cnts"
-          fi
+          for tag in gcc15 gcc14; do
+            out="$PWD/work/$tag"
+            [[ -d "$out" ]] || continue
+            if [[ -f "$out/bench_plain.txt" ]]; then
+              echo "::notice title=${tag}_plain::$(grep '^summary ' "$out/bench_plain.txt" | paste -sd '|' -)"
+            fi
+            if [[ -f "$out/bench_pgo.txt" ]]; then
+              echo "::notice title=${tag}_pgo::$(grep '^summary ' "$out/bench_pgo.txt" | paste -sd '|' -)"
+            fi
+            if [[ -f "work/${tag}.log" ]]; then
+              cnts=$(awk '/ymm\/zmm counts/{flag=1; print; next} /^---/{flag=0} flag{print}' "work/${tag}.log" | tr '\n' '|' | sed 's/  */ /g')
+              echo "::notice title=${tag}_simd::${cnts:-none}"
+            fi
+          done
           {
             echo "## GCC PGO reproducer"
-            echo '```'
-            cat work/repro.log || true
-            echo '```'
+            for log in work/gcc15.log work/gcc14.log; do
+              [[ -f "$log" ]] || continue
+              echo "### $log"
+              echo '```'
+              cat "$log"
+              echo '```'
+            done
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()

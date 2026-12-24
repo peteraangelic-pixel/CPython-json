@@ -34,8 +34,8 @@ for mode in plain pgo; do
     if command -v objdump >/dev/null 2>&1; then
         echo "--- $mode ymm/zmm counts per variant ---"
         for fn in scan_shared_scalar scan_scalar_1byte scan_scalar_2byte scan_scalar_4byte scan_swar_1byte_impl; do
-            cnt=$(objdump -d --disassemble="$fn" "$out/repro_$mode" 2>/dev/null | grep -cE '\b[yz]mm[0-9]+' || true)
-            echo "  $fn: $cnt"
+            cnt=$( (objdump -d --disassemble="$fn" "$out/repro_$mode" 2>/dev/null || true) | grep -cE '\b[yz]mm[0-9]+' || true )
+            echo "  $fn: ${cnt:-0}"
         done
     fi
 done
