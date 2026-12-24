@@ -118,3 +118,7 @@ Osobny plan dla V8 (`JSON.parse`): [docs/V8_JSON_PLAN.md](docs/V8_JSON_PLAN.md).
 ### Łatka do importów po włączeniu PGO i LTO
 
 Izolowana łatka do importlib skróciła wyszukiwanie brakującego modułu o **16,77%** w medianie par przy PGO i LTO. Wygrała 12 z 12 rund, z rozstępem międzykwartylowym 0,85 pp. Zmiana czasu rozruchu wyniosła −0,54% z `site` i +0,27% bez `site`. Zestaw importów narzędzi CLI osiągnął +0,95%, a asyncio +0,08%. Te wyniki wskazują zysk w samym wyszukiwaniu. Całe wywołania wymagają dalszych pomiarów. [Przebieg Actions](https://github.com/peteraangelic-pixel/CPython-json/actions/runs/51522950779) · [Próbki](results/actions/51522950779)
+
+### Kontrola wersji GCC na jednym runnerze
+
+Powtórzyłem pomiar dwóch kompilatorów przy wspólnym celu `x86-64-v3`. W GCC 15.2 włączenie wektoryzacji pętli w module referencyjnym skróciło czasy długich napisów o 63–66%. Przy domyślnej wektoryzacji łatka nadal dawała **21,2%** na mieszanych długościach, z niewielką regresją na długim ASCII i 5,3% regresji na Latin‑1. Po wyłączeniu wektoryzacji pętli w obu modułach łatka zyskała ponad 61% zarówno dla ASCII, jak i Latin‑1. Odtworzyłem zależność od kompilatora na jednym runnerze i zachowałem większe regresje z drugiej maszyny. [Pełna recenzja kompilatora](docs/SCANNER_COMPILERS.md) · [Surowe dane](results/actions/51525552800)

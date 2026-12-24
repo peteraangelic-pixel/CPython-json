@@ -1,0 +1,35 @@
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:132:21: optimized: basic block part vectorized using 2 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:132:21: optimized: basic block part vectorized using 2 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:361:9: optimized: basic block part vectorized using 8 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:361:9: optimized: basic block part vectorized using 8 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:361:9: optimized: basic block part vectorized using 8 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:361:9: optimized: basic block part vectorized using 8 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:361:9: optimized: basic block part vectorized using 8 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:361:9: optimized: basic block part vectorized using 8 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:361:9: optimized: basic block part vectorized using 8 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:361:9: optimized: basic block part vectorized using 16 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:357:9: optimized: basic block part vectorized using 4 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:357:9: optimized: basic block part vectorized using 4 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:357:9: optimized: basic block part vectorized using 4 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:357:9: optimized: basic block part vectorized using 4 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:357:9: optimized: basic block part vectorized using 4 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:357:9: optimized: basic block part vectorized using 4 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:357:9: optimized: basic block part vectorized using 4 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:357:9: optimized: basic block part vectorized using 8 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:354:9: optimized: basic block part vectorized using 2 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:354:9: optimized: basic block part vectorized using 2 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:354:9: optimized: basic block part vectorized using 2 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:354:9: optimized: basic block part vectorized using 2 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:354:9: optimized: basic block part vectorized using 2 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:354:9: optimized: basic block part vectorized using 2 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:354:9: optimized: basic block part vectorized using 2 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:354:9: optimized: basic block part vectorized using 4 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:1111:23: optimized: loop vectorized using 32 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:1111:23: optimized:  loop versioned for vectorization because of possible aliasing
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:1111:23: optimized: loop vectorized using 16 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:1111:23: optimized: loop vectorized using 32 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:1111:23: optimized:  loop versioned for vectorization because of possible aliasing
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:1111:23: optimized: loop vectorized using 16 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:1111:23: optimized: loop vectorized using 32 byte vectors
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:1111:23: optimized:  loop versioned for vectorization because of possible aliasing
+/home/runner/work/CPython-json/CPython-json/work/scanner-compilers-MnKQfFII/base.c:1111:23: optimized: loop vectorized using 16 byte vectors

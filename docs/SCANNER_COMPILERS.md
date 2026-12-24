@@ -47,3 +47,18 @@ Na AMD EPYC 9V74 zmiana kompilatora odwróciła wynik łatki przy identycznym in
 | GCC 15.2 | −32,0% | −40,5% | +57,2% | +59,2% |
 
 Każdy wynik w tabeli miał ten sam kierunek we wszystkich 12 parach. Wszystkie osiem modułów przeszło `test_json`. Test pokazuje, że wyłączenie wektoryzacji w pliku dekodera wystarcza do ponownego odwrócenia wyniku na jednym runnerze. Flaga wpływa też na inne pętle w `_json.c`, więc przypisanie całego efektu jednej instrukcji lub jednej pętli wymagałoby dalszego zawężenia eksperymentu.
+
+## Powtórzenie przy wspólnym celu x86-64-v3
+
+Na Intel Xeon 6975P-C oba kompilatory używały `-march=x86-64-v3`, a pomiary były przypięte do CPU 0. Tabela pokazuje procent skrócenia czasu po nałożeniu łatki. Liczby ujemne oznaczają spowolnienie. [Przebieg](https://github.com/peteraangelic-pixel/CPython-json/actions/runs/51525552800) · [Próbki i diagnostyka](../results/actions/51525552800)
+
+| Kompilator i tryb | Długie ASCII | Długie Latin‑1 | Mieszane długości | Krótkie pola |
+|---|---:|---:|---:|---:|
+| GCC 14.3, domyślna wektoryzacja | +62,31% | +62,60% | +32,49% | −2,15% |
+| GCC 14.3, bez wektoryzacji pętli | +62,07% | +61,83% | +33,10% | −2,46% |
+| GCC 15.2, domyślna wektoryzacja | −0,62% | −5,27% | +21,22% | +1,91% |
+| GCC 15.2, bez wektoryzacji pętli | +61,38% | +62,78% | +33,17% | −0,63% |
+
+Dla referencyjnego modułu GCC 15.2 włączenie wektoryzacji pętli skróciło czas ASCII o **63,34%**, a Latin‑1 o **66,01%**. W obu przypadkach wygrało 12 z 12 rund, a rozstęp międzykwartylowy był poniżej 0,2 pp. Na GCC 14.3 obie zmiany czasu referencyjnego mieściły się w 0,12%. Wszystkie osiem modułów przeszło `test_json`. Na obciążeniu mieszanych długości łatka z normalną kompilacją wygrała 12 z 12 rund dla obu kompilatorów.
+
+Wynik wyznacza cel kolejnej wersji skanera. Powinna zachować wydajność referencyjnej pętli na długich napisach w GCC 15.2, zachować zysk dla mieszanych długości i ograniczyć koszt krótkich pól obserwowany w GCC 14.3. Rozmiar zysku i regresji zależy od maszyny. Wszystkie te wyniki dotyczą obciążeń z laboratorium.
