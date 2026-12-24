@@ -1,0 +1,52 @@
+name: JSON scanner profile isolation
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/scanner-profile]
+    paths: ['.github/workflows/scanner-pgo.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: simdjson/simdjson
+          ref: 980f2ad3afb12729157b44ed33d2bac41b67b54b
+          path: work/simdjson
+          persist-credentials: false
+      - name: Build one common runtime
+        env:
+          CC: gcc
+          BUILD_VARIANTS: main
+          CPYTHON_RUN_TESTS: '0'
+          EXTRA_CFLAGS: -march=x86-64-v3
+        run: |
+          test "$(gcc -dumpfullversion)" = 15.2.0
+          bash scripts/build-cpython.sh
+      - name: Train, verify, and benchmark the scanner modules
+        env:
+          CC: gcc
+          LAB_ROUNDS: '12'
+          LAB_ONLY: json_ascii_text,json_latin1_text,json_wide_text,json_mixed_lengths,json_short_fields,json_numbers,json_twitter
+        run: |
+          cargo build --release --locked
+          bash experiments/json-scanner-pgo/run.sh work/build/main \
+            work/simdjson/jsonexamples/twitter.json work/scanner-profile
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scanner-profile-samples
+          path: |
+            work/scanner-profile/*.txt
+            work/scanner-profile/*.asm
+            work/scanner-profile/*.json
+          if-no-files-found: warn
