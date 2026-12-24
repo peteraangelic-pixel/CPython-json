@@ -1,6 +1,11 @@
 name: JSON scanner profile isolation
 on:
   workflow_dispatch:
+    inputs:
+      patch:
+        description: Compare the JSON patch with the stock scanner under PGO
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -33,6 +38,7 @@ jobs:
         env:
           CC: gcc
           LAB_ROUNDS: '12'
+          SCANNER_PATCH_CATALOG: ${{ inputs.patch && 'work/simdjson/jsonexamples/citm_catalog.json' || '' }}
         run: |
           cargo build --release --locked
           bash experiments/json-scanner-pgo/run.sh work/build/main \

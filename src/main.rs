@@ -120,7 +120,7 @@ fn rounds(multiple: usize) -> Result<usize> {
     Ok(count)
 }
 
-fn bench(twitter: &str, out: &str, engines: &[(&str, &str)]) -> Result<()> {
+fn bench(twitter: &str, out: &str, engines: &[(&str, &str)], catalog: Option<&Path>) -> Result<()> {
     // Each engine occupies every position once per cycle. The four-engine
     // order also balances each ordered pair of consecutive engines.
     let orders: &[&[usize]] = match engines.len() {
@@ -138,7 +138,7 @@ fn bench(twitter: &str, out: &str, engines: &[(&str, &str)]) -> Result<()> {
     };
     let round_count = rounds(orders.len())?;
     let twitter_bytes = fs::read(twitter)?;
-    let mut tasks = data::documents(Path::new(twitter))?;
+    let mut tasks = data::scanner_documents(Path::new(twitter), catalog)?;
     tasks.extend([
         ("startup_no_site", "pass".into()),
         ("startup_default", "pass".into()),
@@ -217,10 +217,17 @@ fn bench(twitter: &str, out: &str, engines: &[(&str, &str)]) -> Result<()> {
     report::files(&[out])
 }
 
-fn paired(twitter: &str, out: &str, python: &str, base: &str, patched: &str) -> Result<()> {
+fn paired(
+    twitter: &str,
+    out: &str,
+    python: &str,
+    base: &str,
+    patched: &str,
+    catalog: Option<&Path>,
+) -> Result<()> {
     let round_count = rounds(2)?;
     let mut samples = BTreeMap::new();
-    for (name, doc) in data::documents(Path::new(twitter))? {
+    for (name, doc) in data::scanner_documents(Path::new(twitter), catalog)? {
         let mut pairs = Vec::new();
         for round in 0..round_count {
             let reverse = round % 2 == 1;
@@ -350,13 +357,17 @@ fn main() -> Result<()> {
     match args.as_slice() {
         ["generate", twitter, out] => data::generate(Path::new(twitter), Path::new(out)),
         ["check", base, patched] => check(base, patched),
-        ["bench", twitter, out, base, patched] => {
-            bench(twitter, out, &[("main", base), ("candidate", patched)])
-        }
+        ["bench", twitter, out, base, patched] => bench(
+            twitter,
+            out,
+            &[("main", base), ("candidate", patched)],
+            None,
+        ),
         ["bench", twitter, out, base, patched, release] => bench(
             twitter,
             out,
             &[("main", base), ("candidate", patched), ("release", release)],
+            None,
         ),
         ["pgo-matrix", twitter, out, neither, pgo, lto, both] => bench(
             twitter,
@@ -367,10 +378,25 @@ fn main() -> Result<()> {
                 ("lto", lto),
                 ("pgo+lto", both),
             ],
+            None,
         ),
         ["paired", twitter, out, python, base, patched] => {
-            paired(twitter, out, python, base, patched)
+            paired(twitter, out, python, base, patched, None)
         }
+        ["paired", twitter, out, python, base, patched, catalog] => paired(
+            twitter,
+            out,
+            python,
+            base,
+            patched,
+            Some(Path::new(catalog)),
+        ),
+        ["scanner-bench", twitter, out, base, patched, catalog] => bench(
+            twitter,
+            out,
+            &[("main", base), ("candidate", patched)],
+            Some(Path::new(catalog)),
+        ),
         ["v8", twitter, out, node] => v8_bench(twitter, out, node, None),
         ["v8", twitter, out, base, cand] => v8_bench(twitter, out, base, Some(cand)),
         ["report", files @ ..] if !files.is_empty() => report::files(files),
@@ -378,7 +404,8 @@ fn main() -> Result<()> {
             "usage: cpython-json-lab generate TWITTER DIR | check BASE_PY PATCHED_PY | \
              bench TWITTER OUT BASE_PY PATCHED_PY [RELEASE_PY] | \
              pgo-matrix TWITTER OUT NO_FLAGS PGO LTO PGO_LTO | \
-             paired TWITTER OUT PY BASE_SO PATCHED_SO | \
+             paired TWITTER OUT PY BASE_SO PATCHED_SO [CATALOG] | \
+             scanner-bench TWITTER OUT BASE_PY PATCHED_PY CATALOG | \
              v8 TWITTER OUT BASE_NODE [CAND_NODE] | report FILE..."
         ),
     }

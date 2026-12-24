@@ -19,6 +19,13 @@ source=$("$python" -c 'import sysconfig; print(sysconfig.get_config_var("abs_src
 expected=e67114d12f1301e507ca75b86ab199cafaa92c41
 test "$(git -C "$source" rev-parse HEAD)" = "$expected"
 git -C "$source" diff --quiet "$expected" -- Modules/_json.c
+catalog=${SCANNER_PATCH_CATALOG:-}
+if [[ -n "$catalog" ]]; then
+    catalog=$(realpath "$catalog")
+    printf '%s  %s\n' a73e7a883f6ea8de113dff59702975e60119b4b58d451d518a929f31c92e2059 "$catalog" | sha256sum --check
+    export PYTHONHASHSEED=42
+    set -- --randseed=42 "$@"
+fi
 mkdir -p "$out"
 if [[ -e "$out/build" ]]; then
     printf 'Expected a fresh output directory: %s\n' "$out" >&2
@@ -32,6 +39,10 @@ fi
     printf 'CPython %s\npinned_cpu=%s\n' "$expected" "$cpu"
     printf 'training_arg=%q\n' "$@"
     sha256sum "$source/Modules/_json.c" "$corpus"
+    if [[ -n "$catalog" ]]; then
+        sha256sum "$catalog" deliverables/cpython-json.patch
+        printf 'PYTHONHASHSEED=%s\n' "$PYTHONHASHSEED"
+    fi
 } > "$out/environment.txt"
 
 build() {
@@ -39,7 +50,7 @@ build() {
     shift 3
     make -C "$runtime" -f Makefile -f "$experiment/scanner.mk" scanner-module \
         "CC=$compiler" "SCANNER_FLAGS=$*" "SCANNER_LINK_FLAGS=$link_flags" \
-        "SCANNER_OUTPUT=$out/build/$mode" \
+        "SCANNER_OUTPUT=$out/build/$mode" "SCANNER_SOURCE=${module_source:-$source/Modules/_json.c}" \
         > "$out/$mode-$phase-command.txt" 2> "$out/$mode-$phase-vec.txt" ||
         { tail -n 40 "$out/$mode-$phase-vec.txt" >&2; return 1; }
 }
@@ -58,7 +69,20 @@ runpy.run_module("test", run_name="__main__", alter_sys=True)
 ' "$@"
 }
 
-for mode in default no-interposition profile profile-no-interposition; do
+modes=(default no-interposition profile profile-no-interposition)
+if [[ -n "$catalog" ]]; then
+    modes=(profile-no-interposition profile-patched-no-interposition)
+    mkdir -p "$out/patched/Modules" "$out/patched/Lib/test/test_json"
+    cp "$source/Modules/_json.c" "$out/patched/Modules/"
+    cp "$source/Lib/test/test_json/test_scanstring.py" "$out/patched/Lib/test/test_json/"
+    git -C "$out/patched" init -q
+    git -C "$out/patched" apply "$PWD/deliverables/cpython-json.patch"
+fi
+for mode in "${modes[@]}"; do
+    module_source="$source/Modules/_json.c"
+    if [[ "$mode" == profile-patched-* ]]; then
+        module_source="$out/patched/Modules/_json.c"
+    fi
     mkdir -p "$out/build/$mode"
     flags=(-march=x86-64-v3)
     case "$mode" in
@@ -74,6 +98,22 @@ for mode in default no-interposition profile profile-no-interposition; do
     build "$mode" final "" "${flags[@]}"
     run_tests "$mode" test_json > "$out/$mode-test-json.txt" 2>&1 ||
         { tail -n 40 "$out/$mode-test-json.txt" >&2; exit 1; }
+    if [[ "$mode" == profile-patched-* ]]; then
+        # Run the regression tests added by the patch with the patched module.
+        PYTHONPATH="$out/build/$mode" PATCH_TEST="$out/patched/Lib/test/test_json/test_scanstring.py" \
+            "$python" -c '
+import os, runpy, unittest
+scope = runpy.run_path(os.environ["PATCH_TEST"])
+suite = unittest.TestSuite(
+    unittest.defaultTestLoader.loadTestsFromTestCase(case)
+    for case in scope.values()
+    if isinstance(case, type) and issubclass(case, unittest.TestCase)
+)
+result = unittest.TextTestRunner(verbosity=2).run(suite)
+assert result.testsRun and result.wasSuccessful()
+' > "$out/$mode-patch-tests.txt" 2>&1 ||
+            { tail -n 40 "$out/$mode-patch-tests.txt" >&2; exit 1; }
+    fi
     objdump -d -M intel "$out/build/$mode/_json$suffix" | awk '
         /^[[:xdigit:]]+ <.*>:/ { inside = ($0 ~ /<scanstring_unicode([.][^>]*)?>:/) }
         inside { print }
@@ -85,6 +125,23 @@ for mode in default no-interposition profile profile-no-interposition; do
 done | tee "$out/vector-widths.txt"
 
 export RAYON_NUM_THREADS=1
+if [[ -n "$catalog" ]]; then
+    for mode in "${modes[@]}"; do
+        runner="$out/build/$mode/python-with-module"
+        printf '#!/usr/bin/env bash\nexport PYTHONPATH=%q\nexec %q "$@"\n' \
+            "$out/build/$mode" "$python" > "$runner"
+        chmod +x "$runner"
+    done
+    base="$out/build/${modes[0]}"
+    patched="$out/build/${modes[1]}"
+    "$lab" check "$base/python-with-module" "$patched/python-with-module" | tee "$out/check.txt"
+    taskset -c "$cpu" "$lab" paired "$corpus" "$out/paired.json" "$python" \
+        "$base/_json$suffix" "$patched/_json$suffix" "$catalog" | tee "$out/paired.txt"
+    LAB_ONLY=json_ascii_text,json_latin1_text,json_bmp_text,json_wide_text,json_mixed_lengths,json_short_fields,json_numbers,json_escaped_text,json_twitter,json_citm_catalog \
+        taskset -c "$cpu" "$lab" scanner-bench "$corpus" "$out/bench.json" \
+        "$base/python-with-module" "$patched/python-with-module" "$catalog" | tee "$out/bench.txt"
+    exit
+fi
 for comparison in default:no-interposition default:profile no-interposition:profile-no-interposition profile:profile-no-interposition; do
     IFS=: read -r before after <<< "$comparison"
     taskset -c "$cpu" "$lab" paired "$corpus" "$out/$before-vs-$after.json" "$python" \
