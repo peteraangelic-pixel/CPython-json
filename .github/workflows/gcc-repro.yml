@@ -1,0 +1,56 @@
+name: GCC PGO reproducer
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/52a636e5-cpython-json]
+    paths: ['experiments/gcc-pgo-repro/**', '.github/workflows/gcc-repro.yml']
+permissions:
+  contents: read
+jobs:
+  repro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          gcc --version | head -n 1
+          lscpu | grep -E '^(Model name|Architecture|CPU\(s\)):'
+          OUT_DIR="$PWD/work/gcc-pgo-repro" bash experiments/gcc-pgo-repro/run.sh | tee work/repro.log
+        shell: bash
+      - name: Publish annotations
+        if: always()
+        shell: bash
+        run: |
+          out="$PWD/work/gcc-pgo-repro"
+          if [[ -f "$out/bench_plain.txt" ]]; then
+            echo "::notice title=plain::$(grep '^summary ' "$out/bench_plain.txt" | paste -sd '|' -)"
+          fi
+          if [[ -f "$out/bench_pgo.txt" ]]; then
+            echo "::notice title=pgo::$(grep '^summary ' "$out/bench_pgo.txt" | paste -sd '|' -)"
+          fi
+          if [[ -f "$out/vec_plain.txt" ]]; then
+            v=$(grep -iE "optimized: loop vectorized|unsupported control flow" "$out/vec_plain.txt" | head -n 12 | paste -sd '|' -)
+            echo "::notice title=vec_plain::${v:-none}"
+          fi
+          if [[ -f "$out/vec_pgo.txt" ]]; then
+            v=$(grep -iE "optimized: loop vectorized|unsupported control flow" "$out/vec_pgo.txt" | head -n 12 | paste -sd '|' -)
+            echo "::notice title=vec_pgo::${v:-none}"
+          fi
+          if [[ -f work/repro.log ]]; then
+            cnts=$(awk '/ymm\/zmm counts/{flag=1; print; next} /^---/{flag=0} flag{print}' work/repro.log | tr '\n' '|' | sed 's/  */ /g')
+            echo "::notice title=simd_counts::$cnts"
+          fi
+          {
+            echo "## GCC PGO reproducer"
+            echo '```'
+            cat work/repro.log || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gcc-pgo-repro
+          path: work/
+          if-no-files-found: warn
