@@ -36,3 +36,14 @@ Na Intel Xeon Platinum 8573C, przy domyślnym celu GCC 14.2, włączenie wektory
 | Krótkie pola | −4,9% | −6,3% |
 
 Powtórzenie z jawnym celem `x86-64-v3` na tym samym lokalnym GCC 14.2 dało **+58,8% dla ASCII i +61,5% dla Latin‑1** przy domyślnej wektoryzacji oraz **+58,7% i +57,5%** po wyłączeniu wektoryzacji pętli. Długie napisy wygrały w każdej z ośmiu rund w obu konfiguracjach. [Próbki z celem x86-64-v3](../results/scanner-compiler/local-gcc14-x86-64-v3)
+
+## Jeden runner z GCC 14.3 i 15.2
+
+Na AMD EPYC 9V74 zmiana kompilatora odwróciła wynik łatki przy identycznym interpreterze i danych. GCC 15.2 raportuje wektoryzację referencyjnej pętli skanującej napisy z użyciem 32-bajtowych wektorów. Z tym ustawieniem sama wersja referencyjna skróciła czas długich napisów o **69,5% dla ASCII i 70,8% dla Latin‑1** względem wersji referencyjnej z wyłączoną wektoryzacją pętli. GCC 14.3 nie raportuje wektoryzacji tej pętli i jego porównanie referencyjne zmieniło się o mniej niż 0,5% dla obu obciążeń. [Przebieg](https://github.com/peteraangelic-pixel/CPython-json/actions/runs/51525323223) · [Próbki i diagnostyka](../results/actions/51525323223)
+
+| Kompilator | Łatka, ASCII | Łatka, Latin‑1 | Łatka bez wektoryzacji pętli, ASCII | Łatka bez wektoryzacji pętli, Latin‑1 |
+|---|---:|---:|---:|---:|
+| GCC 14.3 | +55,6% | +56,7% | +56,0% | +56,6% |
+| GCC 15.2 | −32,0% | −40,5% | +57,2% | +59,2% |
+
+Każdy wynik w tabeli miał ten sam kierunek we wszystkich 12 parach. Wszystkie osiem modułów przeszło `test_json`. Test pokazuje, że wyłączenie wektoryzacji w pliku dekodera wystarcza do ponownego odwrócenia wyniku na jednym runnerze. Flaga wpływa też na inne pętle w `_json.c`, więc przypisanie całego efektu jednej instrukcji lub jednej pętli wymagałoby dalszego zawężenia eksperymentu.
