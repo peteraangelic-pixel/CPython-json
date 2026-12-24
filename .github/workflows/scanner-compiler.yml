@@ -1,0 +1,78 @@
+name: JSON scanner compiler comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/compiler-isolation]
+    paths: ['.github/workflows/scanner-compiler.yml', 'scripts/scanner-compiler.mk', 'scripts/compare-scanner-compilers.sh']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install GCC 14 when available
+        run: |
+          if ! command -v gcc-14; then
+            sudo apt-get update -qq
+            if apt-cache show gcc-14 >/dev/null 2>&1; then
+              sudo apt-get install -y --no-install-recommends gcc-14
+            else
+              echo "::warning::GCC 14 is unavailable. The default compiler will still be tested with both vectorization settings."
+            fi
+          fi
+      - name: Build one CPython runtime
+        env:
+          BUILD_VARIANTS: main
+          CPYTHON_RUN_TESTS: 0
+        run: bash scripts/build-cpython.sh
+      - uses: actions/checkout@v4
+        with:
+          repository: simdjson/simdjson
+          ref: 980f2ad3afb12729157b44ed33d2bac41b67b54b
+          path: work/simdjson
+          persist-credentials: false
+      - name: Validate and measure the modules
+        env:
+          LAB_ROUNDS: 12
+        run: |
+          compilers=(gcc)
+          if command -v gcc-14 >/dev/null && [[ $(realpath "$(command -v gcc-14)") != "$(realpath "$(command -v gcc)")" ]]; then
+            compilers+=(gcc-14)
+          fi
+          cpu=$(awk '/^Cpus_allowed_list:/{split($2, cpus, /[,-]/); print cpus[1]}' /proc/self/status)
+          taskset -c "$cpu" bash scripts/compare-scanner-compilers.sh \
+            work/cpython work/build/main work/simdjson/jsonexamples/twitter.json "${compilers[@]}"
+      - name: Publish measurements
+        if: success()
+        run: |
+          out=$(cat work/scanner-compiler-results.txt)
+          {
+            echo '## JSON scanner compiler comparison'
+            for compiler in "$out"/*/version.txt; do
+              [[ -f "$compiler" ]] || continue
+              head -n 1 "$compiler"
+              echo
+            done
+            for report in "$out"/*/*.json; do
+              echo "### $(basename "$(dirname "$report")") / $(basename "$report")"
+              echo '~~~text'
+              target/release/cpython-json-lab report "$report"
+              echo '~~~'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scanner-compiler-samples
+          path: |
+            work/scanner-compilers-*/environment.txt
+            work/scanner-compilers-*/**/version.txt
+            work/scanner-compilers-*/**/*.json
+            work/scanner-compilers-*/**/build.log
+            work/scanner-compilers-*/**/vectorization.txt
+            work/scanner-compilers-*/**/scanstring.asm
+            work/scanner-compilers-*/**/test-json.txt
