@@ -8,7 +8,7 @@ on:
         default: false
   push:
     branches: [codex/scanner-patch-pgo]
-    paths: ['.github/workflows/scanner-pgo.yml']
+    paths: ['.github/workflows/scanner-pgo.yml', 'experiments/json-scanner-pgo/scanner.mk']
 permissions:
   contents: read
 jobs:
