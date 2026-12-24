@@ -16,6 +16,8 @@ def check():
 
 def measure(decode, document):
     expected = decode(document)
+    # Warm up caches and branch predictors before starting the timed loop.
+    decode(document)
     start = time.perf_counter()
     iterations = 0
     while True:
@@ -33,6 +35,8 @@ def measure(decode, document):
 def decoder(path):
     import importlib.util
     spec = importlib.util.spec_from_file_location('_json', path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f'unable to load extension module from {path}')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     original = json.scanner.make_scanner
@@ -62,10 +66,19 @@ def missing():
     name = '_benchmark_missing_module'
     if finder.find_spec(name) is not None:
         raise RuntimeError('expected a cache miss')
-    start = time.perf_counter()
-    for _ in range(20_000):
+    # Warm up before timing and run long enough to dampen timer jitter on fast CPUs.
+    for _ in range(1_000):
         finder.find_spec(name)
-    print((time.perf_counter() - start) / 20_000)
+    start = time.perf_counter()
+    iterations = 0
+    while True:
+        for _ in range(500):
+            finder.find_spec(name)
+        iterations += 500
+        elapsed = time.perf_counter() - start
+        if elapsed >= 0.075:
+            break
+    print(elapsed / iterations)
 
 
 if __name__ == '__main__':

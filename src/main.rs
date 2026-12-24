@@ -7,23 +7,75 @@ use std::collections::BTreeMap;
 use std::env;
 use std::fs;
 use std::io::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::thread;
 use std::time::Instant;
 
+fn worker_script() -> Result<PathBuf> {
+    let relative = PathBuf::from("scripts/worker.py");
+    if relative.is_file() {
+        return Ok(relative);
+    }
+    if let Ok(exe) = env::current_exe() {
+        for ancestor in exe.ancestors() {
+            let candidate = ancestor.join("scripts/worker.py");
+            if candidate.is_file() {
+                return Ok(candidate);
+            }
+        }
+    }
+    let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("scripts/worker.py");
+    if manifest.is_file() {
+        return Ok(manifest);
+    }
+    bail!("unable to locate scripts/worker.py")
+}
+
+fn fnv1a64(bytes: &[u8]) -> u64 {
+    let mut hash = 0xcbf2_9ce4_8422_2325u64;
+    for &byte in bytes {
+        hash ^= u64::from(byte);
+        hash = hash.wrapping_mul(0x0100_0000_01b3);
+    }
+    hash
+}
+
+fn python_version(python: &str) -> String {
+    Command::new(python)
+        .arg("-VV")
+        .output()
+        .ok()
+        .filter(|out| out.status.success())
+        .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_string())
+        .unwrap_or_else(|| "unknown".into())
+}
+
 fn worker(python: &str, mode: &str, extra: &[&str], input: &[u8]) -> Result<String> {
+    let script = worker_script()?;
     let mut child = Command::new(python)
-        .args(["scripts/worker.py", mode])
+        .arg(script)
+        .arg(mode)
         .args(extra)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
         .spawn()
         .with_context(|| format!("starting {python}"))?;
-    // The worker consumes all input before writing its first result.
-    let write = child.stdin.take().unwrap().write_all(input);
-    let output = child.wait_with_output()?;
-    ensure!(output.status.success(), "{python} worker {mode} failed");
-    write?;
+    let mut stdin = child.stdin.take().context("missing stdin pipe")?;
+    // Write on a scoped thread so large outputs cannot deadlock against stdin writes.
+    let (write_res, output) = thread::scope(|scope| {
+        let writer = scope.spawn(move || stdin.write_all(input));
+        let output = child.wait_with_output();
+        let write_res = writer.join().expect("stdin writer thread panicked");
+        (write_res, output)
+    });
+    let output = output?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        bail!("{python} worker {mode} failed: {}", stderr.trim());
+    }
+    write_res?;
     Ok(String::from_utf8(output.stdout)?)
 }
 
@@ -49,11 +101,11 @@ fn check(main: &str, candidate: &str) -> Result<()> {
     Ok(())
 }
 
-fn rounds() -> Result<usize> {
+fn rounds(multiple: usize) -> Result<usize> {
     let count = env::var("LAB_ROUNDS").unwrap_or("12".into()).parse()?;
     ensure!(
-        count > 0 && count % 6 == 0,
-        "LAB_ROUNDS must be a positive multiple of six"
+        count > 0 && count % multiple == 0,
+        "LAB_ROUNDS must be a positive multiple of {multiple}"
     );
     Ok(count)
 }
@@ -69,6 +121,8 @@ fn bench(
     if let Some(path) = release {
         engines.push(("release", path));
     }
+    let round_count = rounds(if engines.len() == 3 { 6 } else { 2 })?;
+    let twitter_bytes = fs::read(twitter)?;
     let mut tasks = data::documents(Path::new(twitter))?;
     tasks.extend([
         ("startup_no_site", "pass".into()),
@@ -80,6 +134,17 @@ fn bench(
         ),
         ("import_missing", String::new()),
     ]);
+    if let Ok(filter) = env::var("LAB_ONLY") {
+        let selected: Vec<_> = filter
+            .split(',')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .collect();
+        if !selected.is_empty() {
+            tasks.retain(|(name, _)| selected.contains(name));
+            ensure!(!tasks.is_empty(), "LAB_ONLY matched no tasks");
+        }
+    }
     let mut samples = BTreeMap::<_, BTreeMap<_, Vec<f64>>>::new();
     let orders = [
         [0, 1, 2],
@@ -89,7 +154,7 @@ fn bench(
         [0, 2, 1],
         [1, 0, 2],
     ];
-    for round in 0..rounds()? {
+    for round in 0..round_count {
         tasks.rotate_left(1);
         for (name, doc) in &tasks {
             for index in orders[round % 6] {
@@ -125,17 +190,34 @@ fn bench(
             }
         }
     }
-    let report =
-        json!({"engines":engines.into_iter().collect::<BTreeMap<_,_>>(),"seconds":samples});
+    let versions: BTreeMap<_, _> = engines
+        .iter()
+        .map(|&(label, python)| (label, python_version(python)))
+        .collect();
+    let meta = json!({
+        "rounds": round_count,
+        "rayon_threads": rayon::current_num_threads(),
+        "os": env::consts::OS,
+        "arch": env::consts::ARCH,
+        "twitter_bytes": twitter_bytes.len(),
+        "twitter_fnv1a64": format!("{:016x}", fnv1a64(&twitter_bytes)),
+        "engine_versions": versions,
+    });
+    let report = json!({
+        "meta": meta,
+        "engines": engines.into_iter().collect::<BTreeMap<_, _>>(),
+        "seconds": samples,
+    });
     fs::write(out, serde_json::to_string_pretty(&report)?)?;
     report::files(&[out])
 }
 
 fn paired(twitter: &str, out: &str, python: &str, base: &str, patched: &str) -> Result<()> {
+    let round_count = rounds(2)?;
     let mut samples = BTreeMap::new();
     for (name, doc) in data::documents(Path::new(twitter))? {
         let mut pairs = Vec::new();
-        for round in 0..rounds()? {
+        for round in 0..round_count {
             let reverse = round % 2 == 1;
             let modules = if reverse {
                 [patched, base]
