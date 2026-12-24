@@ -120,18 +120,23 @@ fn rounds(multiple: usize) -> Result<usize> {
     Ok(count)
 }
 
-fn bench(
-    twitter: &str,
-    out: &str,
-    main: &str,
-    candidate: &str,
-    release: Option<&str>,
-) -> Result<()> {
-    let mut engines = vec![("main", main), ("candidate", candidate)];
-    if let Some(path) = release {
-        engines.push(("release", path));
-    }
-    let round_count = rounds(if engines.len() == 3 { 6 } else { 2 })?;
+fn bench(twitter: &str, out: &str, engines: &[(&str, &str)]) -> Result<()> {
+    // Each engine occupies every position once per cycle. The four-engine
+    // order also balances each ordered pair of consecutive engines.
+    let orders: &[&[usize]] = match engines.len() {
+        2 => &[&[0, 1], &[1, 0]],
+        3 => &[
+            &[0, 1, 2],
+            &[1, 2, 0],
+            &[2, 0, 1],
+            &[2, 1, 0],
+            &[0, 2, 1],
+            &[1, 0, 2],
+        ],
+        4 => &[&[0, 1, 3, 2], &[1, 2, 0, 3], &[2, 3, 1, 0], &[3, 0, 2, 1]],
+        _ => bail!("expected two to four CPython builds"),
+    };
+    let round_count = rounds(orders.len())?;
     let twitter_bytes = fs::read(twitter)?;
     let mut tasks = data::documents(Path::new(twitter))?;
     tasks.extend([
@@ -156,21 +161,11 @@ fn bench(
         }
     }
     let mut samples = BTreeMap::<_, BTreeMap<_, Vec<f64>>>::new();
-    let orders = [
-        [0, 1, 2],
-        [1, 2, 0],
-        [2, 0, 1],
-        [2, 1, 0],
-        [0, 2, 1],
-        [1, 0, 2],
-    ];
     for round in 0..round_count {
         tasks.rotate_left(1);
         for (name, doc) in &tasks {
-            for index in orders[round % 6] {
-                let Some(&(label, python)) = engines.get(index) else {
-                    continue;
-                };
+            for &index in orders[round % orders.len()] {
+                let (label, python) = engines[index];
                 let elapsed = if name.starts_with("json_") {
                     worker(python, "loads", &[], doc.as_bytes())?
                         .trim()
@@ -215,7 +210,7 @@ fn bench(
     });
     let report = json!({
         "meta": meta,
-        "engines": engines.into_iter().collect::<BTreeMap<_, _>>(),
+        "engines": engines.iter().copied().collect::<BTreeMap<_, _>>(),
         "seconds": samples,
     });
     fs::write(out, serde_json::to_string_pretty(&report)?)?;
@@ -355,10 +350,24 @@ fn main() -> Result<()> {
     match args.as_slice() {
         ["generate", twitter, out] => data::generate(Path::new(twitter), Path::new(out)),
         ["check", base, patched] => check(base, patched),
-        ["bench", twitter, out, base, patched] => bench(twitter, out, base, patched, None),
-        ["bench", twitter, out, base, patched, release] => {
-            bench(twitter, out, base, patched, Some(release))
+        ["bench", twitter, out, base, patched] => {
+            bench(twitter, out, &[("main", base), ("candidate", patched)])
         }
+        ["bench", twitter, out, base, patched, release] => bench(
+            twitter,
+            out,
+            &[("main", base), ("candidate", patched), ("release", release)],
+        ),
+        ["pgo-matrix", twitter, out, neither, pgo, lto, both] => bench(
+            twitter,
+            out,
+            &[
+                ("main", neither),
+                ("pgo", pgo),
+                ("lto", lto),
+                ("pgo+lto", both),
+            ],
+        ),
         ["paired", twitter, out, python, base, patched] => {
             paired(twitter, out, python, base, patched)
         }
@@ -368,6 +377,7 @@ fn main() -> Result<()> {
         _ => bail!(
             "usage: cpython-json-lab generate TWITTER DIR | check BASE_PY PATCHED_PY | \
              bench TWITTER OUT BASE_PY PATCHED_PY [RELEASE_PY] | \
+             pgo-matrix TWITTER OUT NO_FLAGS PGO LTO PGO_LTO | \
              paired TWITTER OUT PY BASE_SO PATCHED_SO | \
              v8 TWITTER OUT BASE_NODE [CAND_NODE] | report FILE..."
         ),

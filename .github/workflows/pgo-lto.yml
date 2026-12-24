@@ -1,0 +1,60 @@
+name: CPython PGO and LTO isolation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: simdjson/simdjson
+          ref: 980f2ad3afb12729157b44ed33d2bac41b67b54b
+          path: work/simdjson
+          persist-credentials: false
+      - name: Build four stock interpreters
+        env:
+          CC: gcc
+          BUILD_VARIANTS: pgo00 pgo01 pgo10 pgo11
+          CPYTHON_RUN_TESTS: '0'
+          EXTRA_CFLAGS: -march=x86-64-v3
+        run: |
+          test "$(gcc -dumpfullversion)" = 15.2.0
+          bash scripts/build-cpython.sh
+      - name: Verify and measure on one CPU
+        env:
+          LAB_ONLY: json_ascii_text,json_latin1_text,json_wide_text,json_mixed_lengths,json_short_fields,json_numbers,json_twitter
+        run: |
+          cargo build --release --locked
+          lab=target/release/cpython-json-lab
+          twitter=work/simdjson/jsonexamples/twitter.json
+          cpu=$(awk '/^Cpus_allowed_list:/{split($2, cpus, /[,-]/); print cpus[1]}' /proc/self/status)
+          {
+            lscpu
+            echo "pinned_cpu=$cpu"
+            sha256sum "$twitter"
+          } >> work/results/environment.txt
+          for variant in pgo01 pgo10 pgo11; do
+            "$lab" check work/build/pgo00/python "work/build/$variant/python" |
+              tee "work/results/check-$variant.txt"
+          done
+          for rounds in 4 12; do
+            LAB_ROUNDS=$rounds RAYON_NUM_THREADS=1 taskset -c "$cpu" \
+              "$lab" pgo-matrix "$twitter" "work/results/matrix-$rounds.json" \
+              work/build/{pgo00,pgo10,pgo01,pgo11}/python |
+                tee "work/results/report-$rounds.txt"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pgo-lto-samples
+          path: work/results/
+          if-no-files-found: warn

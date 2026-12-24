@@ -1,0 +1,138 @@
+date_utc=2026-12-24T14:33:22Z
+cpython_commit=e67114d12f1301e507ca75b86ab199cafaa92c41
+uname=Linux runnervmee2he 7.0.0-1024-azure #25-Ubuntu SMP PREEMPT Wed Dec  2 14:21:04 UTC 2026 x86_64 GNU/Linux
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+VERSION_ID="26.04"
+ID=ubuntu
+nproc=4
+cc=gcc
+gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+enable_pgo=0
+enable_lto=0
+extra_cflags=-march=x86-64-v3
+variants=pgo00 pgo01 pgo10 pgo11
+=== pgo00 ===
+configure_arg=--without-ensurepip
+configure_arg=CFLAGS=-march=x86-64-v3
+PGO_PROF_USE_FLAG=-fprofile-use -fprofile-correction
+CCSHARED=	-fPIC
+PY_STDMODULE_CFLAGS= $(PY_CFLAGS) $(PY_CFLAGS_NODIST) $(PY_CPPFLAGS) $(CFLAGSFORSHARED)
+PY_CORE_CFLAGS=	$(PY_STDMODULE_CFLAGS) -DPy_BUILD_CORE
+LDSHARED=	$(CC) -shared $(PY_LDFLAGS)
+PROFILE_TASK=	-m test --pgo --timeout=$(TESTTIMEOUT)
+json_module=/home/runner/work/CPython-json/CPython-json/work/build/pgo00/build/lib.linux-x86_64-3.16/_json.cpython-316-x86_64-linux-gnu.so
+Python 3.16.0a3+dev (e67114d:e67114d, Dec 24 2026, 14:35:24) [GCC 15.2.0]
+CC='gcc'
+CFLAGS='-fno-omit-frame-pointer -mno-omit-leaf-frame-pointer  -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O3 -Wall -march=x86-64-v3  -march=x86-64-v3'
+PY_CFLAGS='-fno-omit-frame-pointer -mno-omit-leaf-frame-pointer  -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O3 -Wall -march=x86-64-v3  -march=x86-64-v3'
+PY_CFLAGS_NODIST='-std=c11 -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -Wstrict-prototypes -Werror=implicit-function-declaration -fvisibility=hidden  -I../../cpython/Include/internal -I../../cpython/Include/internal/mimalloc'
+OPT='-DNDEBUG -g -O3 -Wall'
+LDFLAGS=''
+a33ccacc97f4708199b3524382ea97fbb40bec401f540858cf4af437df24abdb  Modules/_json.cpython-316-x86_64-linux-gnu.so
+=== pgo01 ===
+configure_arg=--without-ensurepip
+configure_arg=--with-lto
+configure_arg=CFLAGS=-march=x86-64-v3
+PGO_PROF_USE_FLAG=-fprofile-use -fprofile-correction
+CCSHARED=	-fPIC
+PY_STDMODULE_CFLAGS= $(PY_CFLAGS) $(PY_CFLAGS_NODIST) $(PY_CPPFLAGS) $(CFLAGSFORSHARED)
+PY_CORE_CFLAGS=	$(PY_STDMODULE_CFLAGS) -DPy_BUILD_CORE
+LDSHARED=	$(CC) -shared $(PY_LDFLAGS)
+PROFILE_TASK=	-m test --pgo --timeout=$(TESTTIMEOUT)
+json_module=/home/runner/work/CPython-json/CPython-json/work/build/pgo01/build/lib.linux-x86_64-3.16/_json.cpython-316-x86_64-linux-gnu.so
+Python 3.16.0a3+dev (e67114d:e67114d, Dec 24 2026, 14:37:34) [GCC 15.2.0]
+CC='gcc'
+CFLAGS='-fno-omit-frame-pointer -mno-omit-leaf-frame-pointer  -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O3 -Wall -march=x86-64-v3  -march=x86-64-v3'
+PY_CFLAGS='-fno-omit-frame-pointer -mno-omit-leaf-frame-pointer  -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O3 -Wall -march=x86-64-v3  -march=x86-64-v3'
+PY_CFLAGS_NODIST='-flto -fuse-linker-plugin -ffat-lto-objects -g -std=c11 -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -Wstrict-prototypes -Werror=implicit-function-declaration -fvisibility=hidden  -I../../cpython/Include/internal -I../../cpython/Include/internal/mimalloc'
+OPT='-DNDEBUG -g -O3 -Wall'
+LDFLAGS=''
+ed63ac7ff05c44598d3eeb940790cc4b3f95504254c33a8ab67fce5c9d90763e  Modules/_json.cpython-316-x86_64-linux-gnu.so
+=== pgo10 ===
+configure_arg=--without-ensurepip
+configure_arg=--enable-optimizations
+configure_arg=CFLAGS=-march=x86-64-v3
+PGO_PROF_USE_FLAG=-fprofile-use -fprofile-correction
+CCSHARED=	-fPIC
+PY_STDMODULE_CFLAGS= $(PY_CFLAGS) $(PY_CFLAGS_NODIST) $(PY_CPPFLAGS) $(CFLAGSFORSHARED)
+PY_CORE_CFLAGS=	$(PY_STDMODULE_CFLAGS) -DPy_BUILD_CORE
+LDSHARED=	$(CC) -shared $(PY_LDFLAGS)
+PROFILE_TASK=	-m test --pgo --timeout=$(TESTTIMEOUT)
+json_module=/home/runner/work/CPython-json/CPython-json/work/build/pgo10/build/lib.linux-x86_64-3.16/_json.cpython-316-x86_64-linux-gnu.so
+Python 3.16.0a3+dev (e67114d:e67114d, Dec 24 2026, 14:47:40) [GCC 15.2.0]
+CC='gcc'
+CFLAGS='-fno-omit-frame-pointer -mno-omit-leaf-frame-pointer  -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O3 -Wall -march=x86-64-v3  -march=x86-64-v3'
+PY_CFLAGS='-fno-omit-frame-pointer -mno-omit-leaf-frame-pointer  -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O3 -Wall -march=x86-64-v3  -march=x86-64-v3'
+PY_CFLAGS_NODIST='-fno-semantic-interposition -std=c11 -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -Wstrict-prototypes -Werror=implicit-function-declaration -fvisibility=hidden -fprofile-use -fprofile-correction -I../../cpython/Include/internal -I../../cpython/Include/internal/mimalloc'
+OPT='-DNDEBUG -g -O3 -Wall'
+LDFLAGS=''
+fdb5d9931313b3c1c8121c2dd5294b98db547a65c578646244533f13ff00a348  Modules/_json.cpython-316-x86_64-linux-gnu.so
+=== pgo11 ===
+configure_arg=--without-ensurepip
+configure_arg=--enable-optimizations
+configure_arg=--with-lto
+configure_arg=CFLAGS=-march=x86-64-v3
+PGO_PROF_USE_FLAG=-fprofile-use -fprofile-correction
+CCSHARED=	-fPIC
+PY_STDMODULE_CFLAGS= $(PY_CFLAGS) $(PY_CFLAGS_NODIST) $(PY_CPPFLAGS) $(CFLAGSFORSHARED)
+PY_CORE_CFLAGS=	$(PY_STDMODULE_CFLAGS) -DPy_BUILD_CORE
+LDSHARED=	$(CC) -shared $(PY_LDFLAGS)
+PROFILE_TASK=	-m test --pgo --timeout=$(TESTTIMEOUT)
+json_module=/home/runner/work/CPython-json/CPython-json/work/build/pgo11/build/lib.linux-x86_64-3.16/_json.cpython-316-x86_64-linux-gnu.so
+Python 3.16.0a3+dev (e67114d:e67114d, Dec 24 2026, 14:57:55) [GCC 15.2.0]
+CC='gcc'
+CFLAGS='-fno-omit-frame-pointer -mno-omit-leaf-frame-pointer  -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O3 -Wall -march=x86-64-v3  -march=x86-64-v3'
+PY_CFLAGS='-fno-omit-frame-pointer -mno-omit-leaf-frame-pointer  -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O3 -Wall -march=x86-64-v3  -march=x86-64-v3'
+PY_CFLAGS_NODIST='-fno-semantic-interposition -flto -fuse-linker-plugin -ffat-lto-objects -g -std=c11 -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -Wstrict-prototypes -Werror=implicit-function-declaration -fvisibility=hidden -fprofile-use -fprofile-correction -I../../cpython/Include/internal -I../../cpython/Include/internal/mimalloc'
+OPT='-DNDEBUG -g -O3 -Wall'
+LDFLAGS=''
+bd42c1383be6a4a49ade2f7c0923d68c275a8bb66cb558f74bf0bb3efc42c5cb  Modules/_json.cpython-316-x86_64-linux-gnu.so
+Architecture:                            x86_64
+CPU op-mode(s):                          32-bit, 64-bit
+Address sizes:                           48 bits physical, 57 bits virtual
+Byte Order:                              Little Endian
+CPU(s):                                  4
+On-line CPU(s) list:                     0-3
+Vendor ID:                               GenuineIntel
+Model name:                              INTEL(R) XEON(R) PLATINUM 8573C
+CPU family:                              6
+Model:                                   207
+Thread(s) per core:                      2
+Core(s) per socket:                      2
+Socket(s):                               1
+Stepping:                                2
+CPU(s) scaling MHz:                      131%
+CPU max MHz:                             2300.0000
+CPU min MHz:                             800.0000
+BogoMIPS:                                4599.99
+Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology tsc_reliable nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq vmx ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch tpr_shadow ept vpid fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves vnmi avx512vbmi umip avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq la57 rdpid fsrm arch_capabilities
+Virtualization:                          VT-x
+Hypervisor vendor:                       Microsoft
+Virtualization type:                     full
+L1d cache:                               96 KiB (2 instances)
+L1i cache:                               64 KiB (2 instances)
+L2 cache:                                4 MiB (2 instances)
+L3 cache:                                260 MiB (1 instance)
+NUMA node(s):                            1
+NUMA node0 CPU(s):                       0-3
+Vulnerability Gather data sampling:      Not affected
+Vulnerability Ghostwrite:                Not affected
+Vulnerability Indirect target selection: Mitigation; Aligned branch/return thunks
+Vulnerability Itlb multihit:             Not affected
+Vulnerability L1tf:                      Not affected
+Vulnerability Mds:                       Not affected
+Vulnerability Meltdown:                  Not affected
+Vulnerability Mmio stale data:           Not affected
+Vulnerability Old microcode:             Not affected
+Vulnerability Reg file data sampling:    Not affected
+Vulnerability Retbleed:                  Vulnerable
+Vulnerability Spec rstack overflow:      Not affected
+Vulnerability Spec store bypass:         Vulnerable
+Vulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization
+Vulnerability Spectre v2:                Mitigation; Retpolines; STIBP disabled; RSB filling; PBRSB-eIBRS Not affected; BHI Retpoline
+Vulnerability Srbds:                     Not affected
+Vulnerability Tsa:                       Not affected
+Vulnerability Tsx async abort:           Vulnerable: Clear CPU buffers attempted, no microcode; SMT Host state unknown
+Vulnerability Vmscape:                   Not affected
+pinned_cpu=0
+30721e496a8d73cfc50658923c34eb2c0fbe15ee6835005e43ee624d8dedf200  work/simdjson/jsonexamples/twitter.json

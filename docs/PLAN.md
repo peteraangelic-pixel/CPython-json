@@ -1,6 +1,6 @@
 # Plan wydajności CPythona, JSON i V8
 
-**Następny krok — punkt 1.** Stan wyjściowy to [2bfd5b3](https://github.com/peteraangelic-pixel/CPython-json/commit/2bfd5b3). To kolejka eksperymentów. Progi i budżety są propozycją projektu. Po każdym eksperymencie aktualizujemy pierwszy wiersz oraz dodajemy do tabeli decyzję i link do wyników.
+**Następny krok — zawęzić przyczynę wyniku w punkcie 1.** Stan bieżący, decyzje i link do próbek są w [krótkim podsumowaniu](STATUS.md). Progi i budżety są propozycją projektu.
 
 ## Jak wybieramy pracę
 
@@ -30,4 +30,4 @@
 
 | Etap | Stan | Następna czynność |
 | --- | --- | --- |
-| 1 | Zaplanowany | Rozdzielić przełączniki PGO i LTO w skrypcie budowania z zachowaniem obsługi dotychczasowych wywołań. |
+| 1 | [Cztery kompilacje zmierzone](../results/actions/51605568976/) | Przygotować minimalny przykład pętli skanera i oddzielić wpływ profilu od dodatkowych flag konfiguracji. |

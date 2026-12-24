@@ -61,14 +61,39 @@ fn cpython_report(data: BTreeMap<String, BTreeMap<String, Vec<f64>>>) -> Result<
     let mut lines = String::new();
     for (name, series) in data {
         let base = series.get("main").context("missing main")?;
-        let candidate = series.get("candidate").context("missing candidate")?;
         ensure!(
             series.values().all(|samples| samples.len() == base.len()
                 && samples.iter().all(|v| *v > 0. && v.is_finite())),
             "invalid or unbalanced series {name}"
         );
-        let pairs: Vec<_> = base.iter().zip(candidate).map(|(&a, &b)| [a, b]).collect();
-        lines.push_str(&format!("{name} {}", comparison(&pairs)?));
+        lines.push_str(&name);
+        let contrasts: &[(&str, &str)] = if series.contains_key("pgo") {
+            &[
+                ("main", "pgo"),
+                ("main", "lto"),
+                ("main", "pgo+lto"),
+                ("pgo", "pgo+lto"),
+                ("lto", "pgo+lto"),
+            ]
+        } else {
+            &[("main", "candidate")]
+        };
+        for &(from, to) in contrasts {
+            let from_samples = series
+                .get(from)
+                .with_context(|| format!("missing {from}"))?;
+            let to_samples = series.get(to).with_context(|| format!("missing {to}"))?;
+            let pairs: Vec<_> = from_samples
+                .iter()
+                .zip(to_samples)
+                .map(|(&a, &b)| [a, b])
+                .collect();
+            if contrasts.len() > 1 {
+                lines.push_str(&format!(" [{from} -> {to}: {}]", comparison(&pairs)?));
+            } else {
+                lines.push_str(&format!(" {}", comparison(&pairs)?));
+            }
+        }
         for (engine, values) in series {
             lines.push_str(&format!(" {engine}={}", format_duration(median(&values)?)));
         }
