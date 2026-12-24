@@ -7,6 +7,7 @@ Eksperymenty z wydajnością CPythona i przetwarzania NDJSON. Repozytorium zawie
 ## Audyt rdzenia CPythona
 
 [Wnioski i plan eksperymentów](docs/CPYTHON_CORE_AUDIT.md) · [Kod pomiarów, surowe profile i CSV](experiments/cpython-core/) · [Porównanie GCC 14 i 15 dla JSON](https://github.com/peteraangelic-pixel/CPython-json/blob/7a4eaad70656803dcf052e5972f09765837f362f/docs/SCANNER_COMPILERS.md)
+[Wyniki dekodera JSON z gałęzi arena przy PGO i LTO](results/actions/51539136585/README.md)
 
 ## Co działa
 
