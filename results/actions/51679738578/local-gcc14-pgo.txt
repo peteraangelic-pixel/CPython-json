@@ -1,0 +1,7 @@
+workload,variant,median_us
+summary short_fields: shared_scalar=78.09us | split_scalar=93.80us (-20.1%) | split_swar_direct=54.53us (+30.2%) | split_swar_prescan8=49.19us (+37.0%) | split_swar_prescan16=61.67us (+21.0%)
+summary mixed_lengths: shared_scalar=146.81us | split_scalar=115.15us (+21.6%) | split_swar_direct=30.78us (+79.0%) | split_swar_prescan8=35.14us (+76.1%) | split_swar_prescan16=43.47us (+70.4%)
+summary ascii_long: shared_scalar=108.28us | split_scalar=87.62us (+19.1%) | split_swar_direct=23.70us (+78.1%) | split_swar_prescan8=24.33us (+77.5%) | split_swar_prescan16=25.05us (+76.9%)
+summary latin1_long: shared_scalar=109.31us | split_scalar=87.67us (+19.8%) | split_swar_direct=23.46us (+78.5%) | split_swar_prescan8=23.90us (+78.1%) | split_swar_prescan16=24.99us (+77.1%)
+summary bmp_long: shared_scalar=96.10us | split_scalar=127.68us (-32.9%) | split_swar_direct=128.33us (-33.5%) | split_swar_prescan8=127.90us (-33.1%) | split_swar_prescan16=127.76us (-32.9%)
+summary wide4_long: shared_scalar=87.77us | split_scalar=87.66us (+0.1%) | split_swar_direct=88.25us (-0.5%) | split_swar_prescan8=88.77us (-1.1%) | split_swar_prescan16=88.93us (-1.3%)
