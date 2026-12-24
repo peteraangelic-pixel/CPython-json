@@ -1,0 +1,35 @@
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:132:21: optimized: basic block part vectorized using 2 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:132:21: optimized: basic block part vectorized using 2 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:361:9: optimized: basic block part vectorized using 8 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:361:9: optimized: basic block part vectorized using 8 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:361:9: optimized: basic block part vectorized using 8 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:361:9: optimized: basic block part vectorized using 8 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:361:9: optimized: basic block part vectorized using 8 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:361:9: optimized: basic block part vectorized using 8 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:361:9: optimized: basic block part vectorized using 8 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:361:9: optimized: basic block part vectorized using 16 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:357:9: optimized: basic block part vectorized using 4 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:357:9: optimized: basic block part vectorized using 4 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:357:9: optimized: basic block part vectorized using 4 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:357:9: optimized: basic block part vectorized using 4 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:357:9: optimized: basic block part vectorized using 4 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:357:9: optimized: basic block part vectorized using 4 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:357:9: optimized: basic block part vectorized using 4 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:357:9: optimized: basic block part vectorized using 8 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:354:9: optimized: basic block part vectorized using 2 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:354:9: optimized: basic block part vectorized using 2 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:354:9: optimized: basic block part vectorized using 2 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:354:9: optimized: basic block part vectorized using 2 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:354:9: optimized: basic block part vectorized using 2 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:354:9: optimized: basic block part vectorized using 2 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:354:9: optimized: basic block part vectorized using 2 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:354:9: optimized: basic block part vectorized using 4 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:1111:23: optimized: loop vectorized using 16 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:1111:23: optimized:  loop versioned for vectorization because of possible aliasing
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:1111:23: optimized: loop vectorized using 8 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:1111:23: optimized: loop vectorized using 16 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:1111:23: optimized:  loop versioned for vectorization because of possible aliasing
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:1111:23: optimized: loop vectorized using 8 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:1111:23: optimized: loop vectorized using 16 byte vectors
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:1111:23: optimized:  loop versioned for vectorization because of possible aliasing
+/workspace/CPython-json-compiler/work/scanner-compilers-7DwpfF4T/base.c:1111:23: optimized: loop vectorized using 8 byte vectors
