@@ -85,10 +85,10 @@ for name in $variants; do
             ./python -VV
             ./python -c "import sysconfig; [print(f'{k}={sysconfig.get_config_var(k)!r}') for k in ('CC','CFLAGS','PY_CFLAGS','PY_CFLAGS_NODIST','OPT','LDFLAGS')]"
             sha256sum Modules/_json*.so || true
-        } | tee -a ../results/environment.txt
+        } | tee -a ../../results/environment.txt
         if command -v objdump >/dev/null 2>&1; then
-            objdump -d --disassemble=scanstring_unicode Modules/_json*.so \
-                > "../results/disasm-$name.txt" 2>/dev/null || true
+            objdump -d -M intel Modules/_json*.so \
+                > "../../results/disasm-$name.txt" 2>/dev/null || true
         fi
         # Separate vectorization diagnostics from the timed binary build.
         if [[ "${CAPTURE_VEC_REPORT:-0}" == 1 ]]; then
@@ -96,7 +96,7 @@ for name in $variants; do
                 -I. -IInclude -I"../../$source_dir/Include" -I"../../$source_dir/Include/internal" \
                 -DPy_BUILD_CORE_BUILTIN -fPIC \
                 "../../$source_dir/Modules/_json.c" -o /tmp/json-vec-check.o \
-                > "../results/vec-$name.txt" 2>&1 || true
+                > "../../results/vec-$name.txt" 2>&1 || true
             rm -f /tmp/json-vec-check.o
         fi
         if [[ "$run_tests" == 1 ]]; then
