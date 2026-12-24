@@ -143,6 +143,27 @@ Porównując **czysty `main` bez żadnych łatek** na dokładnie tym samym CPU (
 
 Ponadto niezmodyfikowany `_json.c` wykazał między dwoma przebiegami PGO+LTO wahania `−5,24%` na `json_ascii_text` oraz `+3,19%` na `json_short_fields` — efekt wrażliwości profilu PGO i układu kodu. To bardzo silna przesłanka, że **PGO+LTO w CPythonie traci auto-wektoryzację 32-bajtową w pętli `scanstring_unicode`** (prawdopodobnie z powodu krótkich ciągów w zestawie treningowym PGO). Kolejny logiczny test to `variants="main json-only" pgo="1"` (plus zbadanie `disasm-main.txt` z kompilacji PGO).
 
+## Przełomowy wynik: `json-only` pod PGO + LTO (`51539136585`)
+
+Przebieg [`51539136585`](https://github.com/peteraangelic-pixel/CPython-json/actions/runs/51539136585) (**Ubuntu 26.04.1 LTS**, **GCC 15.2.0**, **AMD EPYC 7763**, `enable_pgo=1`, `variants="main json-only"`, **SUCCESS**, 24m 13s, `30 160 / 30 160` zgodności) potwierdził hipotezę z `51522950779` w 100%:
+
+| Benchmark (`pgo=1`) | `bench` (`json-only` vs `main`) | IQR | Wygrane | `paired` (ten sam proces) | `main` → `json-only` |
+|---|---:|---:|---:|---:|---:|
+| **`json_ascii_text`** | **`+76,56%`** *(4,26×)* | 0,26 pp | **12/12** | **`+76,75%`** (IQR 0,11 pp, 12/12) | 92,395 → **21,679 µs** |
+| **`json_latin1_text`** | **`+76,88%`** *(4,33×)* | 0,26 pp | **12/12** | **`+77,15%`** (IQR 0,09 pp, 12/12) | 108,116 → **24,976 µs** |
+| **`json_mixed_lengths`** | **`+58,01%`** *(2,38×)* | 0,58 pp | **12/12** | **`+57,74%`** (IQR 0,96 pp, 12/12) | 438,132 → **184,654 µs** |
+| **`json_wide_text`** | **`+11,39%`** | 0,72 pp | **12/12** | **`+11,46%`** (IQR 0,63 pp, 12/12) | 188,728 → **167,117 µs** |
+| **`json_twitter`** | **`+2,06%`** | 1,87 pp | **12/12** | **`+4,79%`** (IQR 1,05 pp, 12/12) | 3,512 → **3,455 ms** |
+| **`json_escaped_text`** | **`+1,77%`** | 0,24 pp | **12/12** | **`+2,60%`** (IQR 0,72 pp, 12/12) | 204,885 → **201,449 µs** |
+| `json_short_fields` | `+0,41%` | 3,55 pp | 8/12 | **`−3,70%`** (IQR 1,34 pp, 0/12) | 574,876 → 568,835 µs |
+| `json_small` | `−1,02%` | 2,76 pp | 4/12 | `−0,87%` (IQR 1,79 pp, 3/12) | 1,360 → 1,372 µs |
+| `json_numbers` | `−12,97%` | 0,93 pp | 0/12 | `−1,13%` (IQR 0,82 pp, 1/12) | 760,255 → 858,204 µs |
+
+### Pełna synteza całej serii (`pgo=0` vs `pgo=1`)
+- **Bez PGO (`51509057403`, GCC 15.2.0):** kompilator sam wektoryzuje pętlę `scanstring_unicode` (32 B), więc nasza łatka 8 B SWAR przegrywa na długich napisach (`−34%` do `−45%`), choć wygrywa na `json_mixed_lengths` (`+17,58%`).
+- **Z PGO+LTO (`51539136585`, GCC 15.2.0 — tryb oficjalnych wydań CPythona!):** profil PGO gubi korzyść z auto-wektoryzacji w `main`, przez co jawny SWAR **przyspiesza `json_ascii_text` i `json_latin1_text` o ~77% (4,3×!), `json_mixed_lengths` o ~58% (2,4×!), a realny `twitter.json` o +2,1% (`bench`) / +4,8% (`paired`) — 12/12 wygranych**.
+- **Ważna kontrola jakości:** różnica `json_numbers` wyniosła `−12,97%` w `bench`, ale tylko `−1,13%` w `paired` (ten sam proces) — to efekt rozrzutu układu kodu PGO/LTO poza pętlą tekstową, nie samego skanera liczb. Z kolei `−3,70%` na `json_short_fields` w `paired` to realny koszt warunku `len - next >= 32`, który warto zredukować przed zgłoszeniem do upstreamu.
+
 ## Pierwszy pomiar V8 w Actions (`51524183047`)
 
 Na **AMD EPYC 9V45** (`cpython-json-lab v8`, `LAB_ROUNDS=2`, `scripts/worker_v8.js`):

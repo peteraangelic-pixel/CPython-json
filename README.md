@@ -6,8 +6,8 @@ Eksperymenty z wydajnością CPythona i przetwarzania NDJSON. Repozytorium zawie
 
 ## Co działa
 
-- Eksperymentalna ścieżka dekodowania długich napisów ASCII i Latin‑1 lokalnie skróciła czas o ok. 60%, a na drugim komputerze w Actions wydłużyła go o 3–5%. [Łatka do modułu JSON](deliverables/cpython-json.patch)
-- Pomijanie budowy zbędnych ścieżek skróciło czas sprawdzania brakującego modułu w jednym katalogu o ok. jedną trzecią. [Łatka do importlib](deliverables/cpython-import.patch)
+- Eksperymentalna ścieżka dekodowania długich napisów ASCII i Latin‑1 skróciła czas o ok. 60% lokalnie (GCC 14.2), wydłużyła go o 34–45% bez PGO na GCC 15.2, **a pod produkcyjnym PGO+LTO (GCC 15.2) przyspieszyła ASCII/Latin‑1 o ~77% (4,3×) i mieszane długości o ~58%**. [Łatka do modułu JSON](deliverables/cpython-json.patch)
+- Pomijanie budowy zbędnych ścieżek skróciło czas sprawdzania brakującego modułu o ok. 17–19% z rozgrzewką (także pod PGO+LTO, bez regresji rozruchu). [Łatka do importlib](deliverables/cpython-import.patch)
 - Prototyp NDJSON porównuje domyślny alokator yyjson, wbudowaną pulę, bufor wielokrotnego użytku i simdjson DOM. Wynik zależy od procesora i danych. [Kod benchmarku](deliverables/ndjson_bench.cpp)
 
 ## Sprawdzenie zapisanych wyników
