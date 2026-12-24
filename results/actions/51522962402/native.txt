@@ -1,0 +1,11 @@
+work/results/ndjson-telemetry.csv
+yyjson 62.72 ns/row vs scratch +6.96% time saved (IQR 0.63 pp), 12/12 wins
+yyjson_pool 62.61 ns/row vs scratch +4.25% time saved (IQR 1.74 pp), 12/12 wins
+simdjson_dom 65.44 ns/row vs scratch +8.76% time saved (IQR 2.46 pp), 11/12 wins
+yyjson_scratch 58.32 ns/row
+
+work/results/ndjson-twitter.csv
+yyjson 1873.51 ns/row vs scratch +2.77% time saved (IQR 0.95 pp), 11/12 wins
+yyjson_pool 1814.63 ns/row vs scratch -0.08% time saved (IQR 2.06 pp), 5/12 wins
+simdjson_dom 1225.95 ns/row vs scratch -48.47% time saved (IQR 1.58 pp), 0/12 wins
+yyjson_scratch 1814.09 ns/row

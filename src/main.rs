@@ -7,24 +7,86 @@ use std::collections::BTreeMap;
 use std::env;
 use std::fs;
 use std::io::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::thread;
 use std::time::Instant;
 
-fn worker(python: &str, mode: &str, extra: &[&str], input: &[u8]) -> Result<String> {
-    let mut child = Command::new(python)
-        .args(["scripts/worker.py", mode])
+fn worker_script(rel: &str) -> Result<PathBuf> {
+    let relative = PathBuf::from(rel);
+    if relative.is_file() {
+        return Ok(relative);
+    }
+    if let Ok(exe) = env::current_exe() {
+        for ancestor in exe.ancestors() {
+            let candidate = ancestor.join(rel);
+            if candidate.is_file() {
+                return Ok(candidate);
+            }
+        }
+    }
+    let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(rel);
+    if manifest.is_file() {
+        return Ok(manifest);
+    }
+    bail!("unable to locate {rel}")
+}
+
+fn fnv1a64(bytes: &[u8]) -> u64 {
+    let mut hash = 0xcbf2_9ce4_8422_2325u64;
+    for &byte in bytes {
+        hash ^= u64::from(byte);
+        hash = hash.wrapping_mul(0x0100_0000_01b3);
+    }
+    hash
+}
+
+fn python_version(python: &str) -> String {
+    Command::new(python)
+        .arg("-VV")
+        .output()
+        .ok()
+        .filter(|out| out.status.success())
+        .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_string())
+        .unwrap_or_else(|| "unknown".into())
+}
+
+fn run_worker(
+    script_rel: &str,
+    bin: &str,
+    mode: &str,
+    extra: &[&str],
+    input: &[u8],
+) -> Result<String> {
+    let script = worker_script(script_rel)?;
+    let mut child = Command::new(bin)
+        .arg(script)
+        .arg(mode)
         .args(extra)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
         .spawn()
-        .with_context(|| format!("starting {python}"))?;
-    // The worker consumes all input before writing its first result.
-    let write = child.stdin.take().unwrap().write_all(input);
-    let output = child.wait_with_output()?;
-    ensure!(output.status.success(), "{python} worker {mode} failed");
-    write?;
+        .with_context(|| format!("starting {bin}"))?;
+    let mut stdin = child.stdin.take().context("missing stdin pipe")?;
+    // Write on a scoped thread so large outputs cannot deadlock against stdin writes.
+    let (write_res, output) = thread::scope(|scope| {
+        let writer = scope.spawn(move || stdin.write_all(input));
+        let output = child.wait_with_output();
+        let write_res = writer.join().expect("stdin writer thread panicked");
+        (write_res, output)
+    });
+    let output = output?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        bail!("{bin} worker {mode} failed: {}", stderr.trim());
+    }
+    write_res?;
     Ok(String::from_utf8(output.stdout)?)
+}
+
+fn worker(python: &str, mode: &str, extra: &[&str], input: &[u8]) -> Result<String> {
+    run_worker("scripts/worker.py", python, mode, extra, input)
 }
 
 fn check(main: &str, candidate: &str) -> Result<()> {
@@ -49,11 +111,11 @@ fn check(main: &str, candidate: &str) -> Result<()> {
     Ok(())
 }
 
-fn rounds() -> Result<usize> {
+fn rounds(multiple: usize) -> Result<usize> {
     let count = env::var("LAB_ROUNDS").unwrap_or("12".into()).parse()?;
     ensure!(
-        count > 0 && count % 6 == 0,
-        "LAB_ROUNDS must be a positive multiple of six"
+        count > 0 && count % multiple == 0,
+        "LAB_ROUNDS must be a positive multiple of {multiple}"
     );
     Ok(count)
 }
@@ -69,6 +131,8 @@ fn bench(
     if let Some(path) = release {
         engines.push(("release", path));
     }
+    let round_count = rounds(if engines.len() == 3 { 6 } else { 2 })?;
+    let twitter_bytes = fs::read(twitter)?;
     let mut tasks = data::documents(Path::new(twitter))?;
     tasks.extend([
         ("startup_no_site", "pass".into()),
@@ -80,6 +144,17 @@ fn bench(
         ),
         ("import_missing", String::new()),
     ]);
+    if let Ok(filter) = env::var("LAB_ONLY") {
+        let selected: Vec<_> = filter
+            .split(',')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .collect();
+        if !selected.is_empty() {
+            tasks.retain(|(name, _)| selected.contains(name));
+            ensure!(!tasks.is_empty(), "LAB_ONLY matched no tasks");
+        }
+    }
     let mut samples = BTreeMap::<_, BTreeMap<_, Vec<f64>>>::new();
     let orders = [
         [0, 1, 2],
@@ -89,7 +164,7 @@ fn bench(
         [0, 2, 1],
         [1, 0, 2],
     ];
-    for round in 0..rounds()? {
+    for round in 0..round_count {
         tasks.rotate_left(1);
         for (name, doc) in &tasks {
             for index in orders[round % 6] {
@@ -125,17 +200,34 @@ fn bench(
             }
         }
     }
-    let report =
-        json!({"engines":engines.into_iter().collect::<BTreeMap<_,_>>(),"seconds":samples});
+    let versions: BTreeMap<_, _> = engines
+        .iter()
+        .map(|&(label, python)| (label, python_version(python)))
+        .collect();
+    let meta = json!({
+        "rounds": round_count,
+        "rayon_threads": rayon::current_num_threads(),
+        "os": env::consts::OS,
+        "arch": env::consts::ARCH,
+        "twitter_bytes": twitter_bytes.len(),
+        "twitter_fnv1a64": format!("{:016x}", fnv1a64(&twitter_bytes)),
+        "engine_versions": versions,
+    });
+    let report = json!({
+        "meta": meta,
+        "engines": engines.into_iter().collect::<BTreeMap<_, _>>(),
+        "seconds": samples,
+    });
     fs::write(out, serde_json::to_string_pretty(&report)?)?;
     report::files(&[out])
 }
 
 fn paired(twitter: &str, out: &str, python: &str, base: &str, patched: &str) -> Result<()> {
+    let round_count = rounds(2)?;
     let mut samples = BTreeMap::new();
     for (name, doc) in data::documents(Path::new(twitter))? {
         let mut pairs = Vec::new();
-        for round in 0..rounds()? {
+        for round in 0..round_count {
             let reverse = round % 2 == 1;
             let modules = if reverse {
                 [patched, base]
@@ -155,6 +247,108 @@ fn paired(twitter: &str, out: &str, python: &str, base: &str, patched: &str) -> 
     report::files(&[out])
 }
 
+fn v8_bench(twitter: &str, out: &str, base: &str, candidate: Option<&str>) -> Result<()> {
+    let mut engines = vec![("main", base)];
+    if let Some(cand) = candidate {
+        engines.push(("candidate", cand));
+    }
+    let round_count = rounds(if engines.len() == 2 { 2 } else { 1 })?;
+    let twitter_bytes = fs::read(twitter)?;
+    let docs = data::documents(Path::new(twitter))?;
+    let mut tasks = Vec::with_capacity(docs.len() * 2);
+    for (name, doc) in docs {
+        let suffix = name.strip_prefix("json_").unwrap_or(name);
+        tasks.push((format!("v8_parse_{suffix}"), "parse", doc.clone()));
+        tasks.push((format!("v8_stringify_{suffix}"), "stringify", doc));
+    }
+    if let Ok(filter) = env::var("LAB_ONLY") {
+        let selected: Vec<_> = filter
+            .split(',')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .collect();
+        if !selected.is_empty() {
+            tasks.retain(|(name, _, _)| selected.contains(&name.as_str()));
+            ensure!(!tasks.is_empty(), "LAB_ONLY matched no tasks");
+        }
+    }
+    let mut samples = BTreeMap::<String, BTreeMap<String, Vec<f64>>>::new();
+    for round in 0..round_count {
+        tasks.rotate_left(1);
+        for (name, mode, doc) in &tasks {
+            let order: &[usize] = if engines.len() == 2 && round % 2 == 1 {
+                &[1, 0]
+            } else if engines.len() == 2 {
+                &[0, 1]
+            } else {
+                &[0]
+            };
+            for &index in order {
+                let (label, node) = engines[index];
+                let elapsed: f64 =
+                    run_worker("scripts/worker_v8.js", node, mode, &[], doc.as_bytes())?
+                        .trim()
+                        .parse()?;
+                samples
+                    .entry(name.clone())
+                    .or_default()
+                    .entry(label.to_string())
+                    .or_default()
+                    .push(elapsed);
+            }
+        }
+    }
+    let versions: BTreeMap<_, _> = engines
+        .iter()
+        .map(|&(label, node)| {
+            let info: serde_json::Value =
+                run_worker("scripts/worker_v8.js", node, "info", &[], b"")
+                    .ok()
+                    .and_then(|s| serde_json::from_str(&s).ok())
+                    .unwrap_or_else(|| json!({"raw": "unknown"}));
+            (label, info)
+        })
+        .collect();
+    let meta = json!({
+        "rounds": round_count,
+        "rayon_threads": rayon::current_num_threads(),
+        "os": env::consts::OS,
+        "arch": env::consts::ARCH,
+        "twitter_bytes": twitter_bytes.len(),
+        "twitter_fnv1a64": format!("{:016x}", fnv1a64(&twitter_bytes)),
+        "engine_versions": versions,
+    });
+    let key = if engines.len() == 2 {
+        "seconds"
+    } else {
+        "v8_seconds"
+    };
+    let report = json!({
+        "meta": meta,
+        "engines": engines.into_iter().collect::<BTreeMap<_, _>>(),
+        key: samples,
+    });
+    fs::write(out, serde_json::to_string_pretty(&report)?)?;
+    if key == "seconds" {
+        return report::files(&[out]);
+    }
+    println!("{out}");
+    if let Some(series_map) = report[key].as_object() {
+        for (name, engines_map) in series_map {
+            if let Some(vals) = engines_map["main"].as_array() {
+                let nums: Vec<f64> = vals.iter().filter_map(serde_json::Value::as_f64).collect();
+                let med = report::median(&nums)?;
+                if med >= 1e-3 {
+                    println!("{name} {:.3} ms", med * 1e3);
+                } else {
+                    println!("{name} {:.3} us", med * 1e6);
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
     let args: Vec<_> = args.iter().map(String::as_str).collect();
@@ -168,11 +362,14 @@ fn main() -> Result<()> {
         ["paired", twitter, out, python, base, patched] => {
             paired(twitter, out, python, base, patched)
         }
+        ["v8", twitter, out, node] => v8_bench(twitter, out, node, None),
+        ["v8", twitter, out, base, cand] => v8_bench(twitter, out, base, Some(cand)),
         ["report", files @ ..] if !files.is_empty() => report::files(files),
         _ => bail!(
             "usage: cpython-json-lab generate TWITTER DIR | check BASE_PY PATCHED_PY | \
              bench TWITTER OUT BASE_PY PATCHED_PY [RELEASE_PY] | \
-             paired TWITTER OUT PY BASE_SO PATCHED_SO | report FILE..."
+             paired TWITTER OUT PY BASE_SO PATCHED_SO | \
+             v8 TWITTER OUT BASE_NODE [CAND_NODE] | report FILE..."
         ),
     }
 }

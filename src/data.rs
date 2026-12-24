@@ -80,14 +80,17 @@ pub fn cases() -> Vec<(String, bool)> {
             group
         })
         .collect();
-    // Hit each possible byte at all offsets in a word after a long prefix.
+    // Hit each possible byte at all offsets in a word after a long prefix
+    // for ASCII values, Latin-1 values, and ASCII object keys.
     for byte in 0..=255u8 {
+        let ch = char::from(byte);
         for offset in 0..8 {
+            let ascii_prefix = "a".repeat(48 + offset);
+            let latin1_prefix = "é".repeat(48 + offset);
             for strict in [true, false] {
-                cases.push((
-                    format!("\"{}{}tail\"", "a".repeat(48 + offset), char::from(byte)),
-                    strict,
-                ));
+                cases.push((format!("\"{ascii_prefix}{ch}tail\""), strict));
+                cases.push((format!("\"{latin1_prefix}{ch}tail\""), strict));
+                cases.push((format!("{{\"{ascii_prefix}{ch}tail\":1}}"), strict));
             }
         }
     }
@@ -100,6 +103,16 @@ pub fn cases() -> Vec<(String, bool)> {
                     format!("\"{}\\n{}{tail}", "x".repeat(n), "y".repeat(n)),
                     strict,
                 ));
+            }
+        }
+    }
+    // Verify non-strict mode continues accurately when a control byte precedes a long run.
+    for n in [0, 7, 8, 15, 16, 31, 32, 63, 64] {
+        for ctrl in ["\x01", "\x1f", "\t", "\n"] {
+            for ch in ["a", "é"] {
+                let prefix = ch.repeat(n);
+                let suffix = ch.repeat(64);
+                cases.push((format!("\"{prefix}{ctrl}{suffix}\""), false));
             }
         }
     }
@@ -137,11 +150,24 @@ pub fn documents(twitter: &Path) -> Result<Vec<(&'static str, String)>> {
             (state >> 11) as f64 / (1u64 << 53) as f64
         })
         .collect();
+    let mut len_state = 99u64;
+    let mixed_lengths: Vec<String> = (0..2000)
+        .map(|i| {
+            len_state = len_state.wrapping_mul(6364136223846793005).wrapping_add(1);
+            let len = (len_state >> 32) as usize % 257;
+            if i % 3 == 0 {
+                "é".repeat(len)
+            } else {
+                "x".repeat(len)
+            }
+        })
+        .collect();
     let twitter = fs::read_to_string(twitter)?;
     ensure!(!twitter.is_empty(), "empty sample");
     Ok(vec![
         ("json_small", api(3).to_string()),
         ("json_short_fields", serde_json::to_string(&fields)?),
+        ("json_mixed_lengths", serde_json::to_string(&mixed_lengths)?),
         ("json_numbers", serde_json::to_string(&numbers)?),
         (
             "json_ascii_text",
@@ -174,7 +200,7 @@ mod tests {
                 .install(cases)
         };
         let cases = generate(1);
-        assert_eq!(cases.len(), 21_896);
+        assert_eq!(cases.len(), 30_160);
         assert_eq!(cases, generate(3));
     }
 }

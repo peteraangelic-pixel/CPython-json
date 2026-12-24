@@ -2,17 +2,18 @@
 
 Eksperymenty z wydajnością CPythona i przetwarzania NDJSON. Repozytorium zawiera dwie łatki do przypiętej wersji CPythona, prototyp zarządzania pamięcią dla yyjson i narzędzia pomiarowe w Rust z Rayonem.
 
-[Recenzja i plan](REVIEW.md) · [Odtworzenie pomiarów](deliverables/REPRODUKCJA.md) · [Pierwszy raport](deliverables/RAPORT.md) · [GitHub Actions](https://github.com/peteraangelic-pixel/CPython-json/actions)
+[Recenzja i plan](REVIEW.md) · [Plan dla V8](docs/V8_JSON_PLAN.md) · [Odtworzenie pomiarów](deliverables/REPRODUKCJA.md) · [Pierwszy raport](deliverables/RAPORT.md) · [GitHub Actions](https://github.com/peteraangelic-pixel/CPython-json/actions)
 
 ## Audyt rdzenia CPythona
 
 [Wnioski i plan eksperymentów](docs/CPYTHON_CORE_AUDIT.md) · [Kod pomiarów, surowe profile i CSV](experiments/cpython-core/) · [Porównanie GCC 14 i 15 dla JSON](https://github.com/peteraangelic-pixel/CPython-json/blob/7a4eaad70656803dcf052e5972f09765837f362f/docs/SCANNER_COMPILERS.md)
-[Wyniki dekodera JSON z gałęzi arena przy PGO i LTO](results/actions/51539136585/README.md) · [Porównanie wersji V8 i szybkiej ścieżki serializacji](results/v8/fast-path/README.md)
+
+[Wyniki dekodera JSON z gałęzi arena przy PGO i LTO](results/actions/51539136585/README.md) · [Porównanie wersji V8 i szybkiej ścieżki serializacji](results/v8/fast-path/README.md) · [Wspólny przegląd prac obu agentów](docs/ARENA_REVIEW.md)
 
 ## Co działa
 
-- Eksperymentalna ścieżka dekodowania długich napisów ASCII i Latin‑1 lokalnie skróciła czas o ok. 60%, a na drugim komputerze w Actions wydłużyła go o 3–5%. [Łatka do modułu JSON](deliverables/cpython-json.patch)
-- Pomijanie budowy zbędnych ścieżek skróciło czas sprawdzania brakującego modułu w jednym katalogu o ok. jedną trzecią. [Łatka do importlib](deliverables/cpython-import.patch)
+- Eksperymentalna ścieżka dekodowania długich napisów ASCII i Latin‑1 skróciła czas o ok. 60% lokalnie pod GCC 14.2, a na runnerze z GCC 15.2 bez PGO wydłużyła go o 34–45%. W przebiegu GCC 15.2 z PGO i LTO skróciła czas długich napisów o ok. 77%, a mieszanych długości o ok. 58%. [Łatka do modułu JSON](deliverables/cpython-json.patch)
+- Pomijanie budowy zbędnych ścieżek skróciło czas sprawdzania brakującego modułu o 16,77% w rozgrzanej kompilacji z PGO i LTO. Zwykły rozruch zmienił się o mniej niż 1% w tym przebiegu. [Łatka do importlib](deliverables/cpython-import.patch)
 - Prototyp NDJSON porównuje domyślny alokator yyjson, wbudowaną pulę, bufor wielokrotnego użytku i simdjson DOM. Wynik zależy od procesora i danych. [Kod benchmarku](deliverables/ndjson_bench.cpp)
 
 ## Sprawdzenie zapisanych wyników

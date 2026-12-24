@@ -46,6 +46,7 @@ W dalszym audycie warto objąć także listy, Unicode, klasy, alokator, GC, opty
 Zyski 10–30% dla wybranej operacji i 5–10% dla wybranego obciążenia są celami roboczymi. Powtarzalny zysk 3–5% dla szerokiego zestawu pyperformance byłby wartościowym wynikiem. Wpływ na aplikacje AI zależy od czasu spędzanego w interpreterze oraz w kodzie natywnym i na GPU. Dotychczasowy audyt zmierzył koszty na niezmodyfikowanym interpreterze.
 
 ## Wcześniejsze prace
+[Przegląd wszystkich commitów drugiego agenta i połączony plan](ARENA_REVIEW.md)
 
 - [JSON i GCC. Kontrolowane eksperymenty, skrypty, flagi, raporty wektoryzacji i pomiary](https://github.com/peteraangelic-pixel/CPython-json/blob/7a4eaad70656803dcf052e5972f09765837f362f/docs/SCANNER_COMPILERS.md)
 - [Importy. Weryfikacja poprawki z PGO i LTO](https://github.com/peteraangelic-pixel/CPython-json/tree/7a4eaad70656803dcf052e5972f09765837f362f/results/actions/51522950779)

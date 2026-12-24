@@ -1,9 +1,16 @@
 name: Rust and NDJSON
 on:
   workflow_dispatch:
+    inputs:
+      scratch_bytes:
+        description: "Scratch/pool buffer size in bytes (e.g. 4096, 16384, 65536)"
+        default: "65536"
+      native_arch:
+        description: "Optional -march value (empty for baseline, or x86-64-v3 / native)"
+        default: ""
   push:
     branches: [main]
-    paths: ['src/**', 'scripts/**', 'Cargo.*', 'deliverables/*.cpp', '.github/workflows/lab.yml']
+    paths: ['src/**', 'scripts/**', 'Cargo.*', 'deliverables/*.cpp', 'deliverables/*.sh', '.github/workflows/lab.yml']
 permissions:
   contents: read
 jobs:
@@ -16,15 +23,25 @@ jobs:
           persist-credentials: false
       - run: |
           echo "RAYON_NUM_THREADS=$(nproc)" >> "$GITHUB_ENV"
+          uname -a
           nproc
           lscpu
+          gcc --version | head -n 1
+          g++ --version | head -n 1
           rustc --version
+      - run: |
+          for script in scripts/*.sh deliverables/*.sh; do
+            bash -n "$script"
+          done
+          if command -v node >/dev/null 2>&1; then
+            node --check scripts/worker_v8.js
+          fi
       - run: |
           cargo fmt --check
           cargo clippy --release --locked --all-targets -- -D warnings
           cargo test --release --locked
           cargo build --release --locked
-          target/release/cpython-json-lab report results/cpython.json results/json-same-process.json results/*.csv
+          target/release/cpython-json-lab report results/cpython.json results/json-same-process.json results/*.csv results/rust/cpython.json results/rust/paired.json
       - uses: actions/checkout@v4
         with:
           repository: ibireme/yyjson
@@ -37,9 +54,49 @@ jobs:
           ref: 980f2ad3afb12729157b44ed33d2bac41b67b54b
           path: work/simdjson
           persist-credentials: false
-      - run: bash scripts/native.sh
+      - env:
+          RUN_SANITIZERS: '1'
+          SCRATCH_BYTES: ${{ inputs.scratch_bytes || '65536' }}
+          NATIVE_ARCH: ${{ inputs.native_arch || '' }}
+        run: |
+          bash scripts/native.sh
+          if command -v node >/dev/null 2>&1; then
+            LAB_ROUNDS=2 target/release/cpython-json-lab v8 \
+              work/simdjson/jsonexamples/twitter.json work/results/v8.json node \
+              | tee work/results/v8.txt
+          fi
+        shell: bash
+      - name: Publish summary and annotations
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Rust and NDJSON Summary"
+            if [[ -f work/results/environment.txt ]]; then
+              echo '```'
+              cat work/results/environment.txt
+              echo '```'
+            fi
+            if [[ -f work/results/native.txt ]]; then
+              echo '```'
+              cat work/results/native.txt
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ -f work/results/environment.txt ]]; then
+            env_line=$(grep -E '^(PRETTY_NAME|cc=|cxx=|arch_flag=|scratch_bytes=|rounds=)' work/results/environment.txt | paste -sd '|' -)
+            cpu_line=$(lscpu | grep -E '^Model name:' | head -n 1 | tr -s ' ')
+            echo "::notice title=environment::$env_line|$cpu_line"
+          fi
+          if [[ -f work/results/native.txt ]]; then
+            echo "::notice title=native::$(tr '\n' '|' < work/results/native.txt)"
+          fi
+          if [[ -f work/results/v8.txt ]]; then
+            echo "::notice title=v8::$(tr '\n' '|' < work/results/v8.txt)"
+          fi
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: ndjson-samples
           path: work/results/
-          if-no-files-found: error
+          if-no-files-found: warn

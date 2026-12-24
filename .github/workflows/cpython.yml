@@ -1,42 +1,122 @@
 name: CPython correctness
 on:
   workflow_dispatch:
+    inputs:
+      variants:
+        description: "Space-separated variants: main candidate import-only json-only"
+        default: "main candidate"
+      pgo:
+        description: "Enable --enable-optimizations --with-lto (0 or 1)"
+        default: "0"
   push:
     branches: [main]
-    paths: ['deliverables/*.patch', 'scripts/build-cpython.sh', '.github/workflows/cpython.yml']
+    paths: ['deliverables/*.patch', 'scripts/build-cpython.sh', 'scripts/worker.py', 'src/**', 'Cargo.*', '.github/workflows/cpython.yml']
 permissions:
   contents: read
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: nproc && lscpu
+      - run: |
+          uname -a
+          nproc && lscpu
+          gcc --version | head -n 1
+          rustc --version
       - run: bash scripts/build-cpython.sh
+        env:
+          BUILD_VARIANTS: ${{ inputs.variants || 'main candidate' }}
+          CPYTHON_PGO: ${{ inputs.pgo || '0' }}
+          CAPTURE_VEC_REPORT: '1'
+        shell: bash
       - uses: actions/checkout@v4
         with:
           repository: simdjson/simdjson
           ref: 980f2ad3afb12729157b44ed33d2bac41b67b54b
           path: work/simdjson
           persist-credentials: false
-      - run: |
+      - env:
+          BUILD_VARIANTS: ${{ inputs.variants || 'main candidate' }}
+        run: |
           cargo build --release --locked
           export RAYON_NUM_THREADS=$(nproc)
           mkdir -p work/results
           lab=target/release/cpython-json-lab
           base=work/build/main
-          candidate=work/build/candidate
           twitter=work/simdjson/jsonexamples/twitter.json
-          "$lab" check "$base/python" "$candidate/python" | tee work/results/check.txt
-          "$lab" bench "$twitter" work/results/cpython.json "$base/python" "$candidate/python"
-          "$lab" paired "$twitter" work/results/paired.json "$base/python" \
-            "$base"/Modules/_json.*.so "$candidate"/Modules/_json.*.so
+          read -r -a variants <<< "$BUILD_VARIANTS"
+          for variant in "${variants[@]}"; do
+            if [[ "$variant" == "main" ]]; then continue; fi
+            cand="work/build/$variant"
+            "$lab" check "$base/python" "$cand/python" | tee "work/results/check-$variant.txt"
+            "$lab" bench "$twitter" "work/results/cpython-$variant.json" "$base/python" "$cand/python"
+            if [[ "$variant" != "import-only" ]]; then
+              "$lab" paired "$twitter" "work/results/paired-$variant.json" "$base/python" \
+                "$base"/Modules/_json.*.so "$cand"/Modules/_json.*.so
+            fi
+          done
         shell: bash
+      - name: Publish summary and annotations
+        if: always()
+        shell: bash
+        run: |
+          lab=target/release/cpython-json-lab
+          {
+            echo "## CPython Lab Summary"
+            if [[ -f work/results/environment.txt ]]; then
+              echo '```'
+              cat work/results/environment.txt
+              echo '```'
+            fi
+            for f in work/results/vec-*.txt; do
+              [[ -f "$f" ]] || continue
+              echo "### $f (separate diagnostic build, without PGO or LTO)"
+              echo '```'
+              grep -im 30 "vectorized" "$f" || echo "(none)"
+              echo '```'
+            done
+            for f in work/results/check-*.txt; do
+              [[ -f "$f" ]] || continue
+              echo "- **$f**: $(cat "$f")"
+            done
+            if [[ -x "$lab" ]]; then
+              for f in work/results/cpython-*.json work/results/paired-*.json; do
+                [[ -f "$f" ]] || continue
+                echo "### $f"
+                echo '```'
+                "$lab" report "$f"
+                echo '```'
+              done
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ -f work/results/environment.txt ]]; then
+            env_line=$(grep -E '^(PRETTY_NAME|cc=|enable_pgo=|variants=|Python )' work/results/environment.txt | tr '\n' ' ' | sed 's/  */ /g')
+            cpu_line=$(lscpu | grep -E '^Model name:' | head -n 1 | tr -s ' ')
+            echo "::notice title=environment::$env_line | $cpu_line"
+          fi
+          for f in work/results/vec-*.txt; do
+            [[ -f "$f" ]] || continue
+            vec_hits=$({ grep -im 12 "optimized: loop vectorized" "$f" || true; } | sed 's|.*/Modules/_json.c:||' | paste -sd '|' -)
+            echo "::notice title=$(basename "$f")::${vec_hits:-no_vectorized_loops}"
+          done
+          for f in work/results/check-*.txt; do
+            [[ -f "$f" ]] || continue
+            echo "::notice title=$(basename "$f")::$(tr '\n' ' ' < "$f")"
+          done
+          if [[ -x "$lab" ]]; then
+            for f in work/results/cpython-*.json work/results/paired-*.json; do
+              [[ -f "$f" ]] || continue
+              summary=$("$lab" report "$f" | tail -n +2 | paste -sd '|' -)
+              echo "::notice title=$(basename "$f")::$summary"
+            done
+          fi
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: cpython-samples
           path: work/results/
-          if-no-files-found: error
+          if-no-files-found: warn

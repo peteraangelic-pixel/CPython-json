@@ -1,0 +1,35 @@
+telemetry-16384.csv
+yyjson 144.68 ns/row vs scratch +17.06% time saved (IQR 9.63 pp), 7/8 wins
+yyjson_pool 127.11 ns/row vs scratch +4.23% time saved (IQR 10.86 pp), 5/8 wins
+simdjson_dom 144.10 ns/row vs scratch +12.87% time saved (IQR 6.09 pp), 7/8 wins
+yyjson_scratch 120.78 ns/row
+
+telemetry-4096.csv
+yyjson 139.64 ns/row vs scratch +14.34% time saved (IQR 7.90 pp), 8/8 wins
+yyjson_pool 130.85 ns/row vs scratch +8.48% time saved (IQR 3.87 pp), 8/8 wins
+simdjson_dom 130.60 ns/row vs scratch +8.95% time saved (IQR 6.45 pp), 8/8 wins
+yyjson_scratch 119.50 ns/row
+
+telemetry-65536.csv
+yyjson 144.54 ns/row vs scratch +7.23% time saved (IQR 19.46 pp), 6/8 wins
+yyjson_pool 131.48 ns/row vs scratch -1.20% time saved (IQR 13.71 pp), 4/8 wins
+simdjson_dom 131.97 ns/row vs scratch +0.56% time saved (IQR 18.99 pp), 4/8 wins
+yyjson_scratch 131.64 ns/row
+
+twitter-16384.csv
+yyjson 3625.77 ns/row vs scratch +5.00% time saved (IQR 8.98 pp), 6/8 wins
+yyjson_pool 3382.85 ns/row (fallbacks 221190/303000, 73.00%) vs scratch +4.96% time saved (IQR 15.82 pp), 5/8 wins
+simdjson_dom 2138.14 ns/row vs scratch -60.08% time saved (IQR 17.18 pp), 0/8 wins
+yyjson_scratch 3510.02 ns/row (fallbacks 229950/315000, 73.00%)
+
+twitter-4096.csv
+yyjson 3502.35 ns/row vs scratch -12.26% time saved (IQR 18.11 pp), 2/8 wins
+yyjson_pool 3525.81 ns/row (fallbacks 303000/303000, 100.00%) vs scratch -8.63% time saved (IQR 19.57 pp), 1/8 wins
+simdjson_dom 2295.73 ns/row vs scratch -65.37% time saved (IQR 28.35 pp), 0/8 wins
+yyjson_scratch 3907.76 ns/row (fallbacks 276000/276000, 100.00%)
+
+twitter-65536.csv
+yyjson 3361.04 ns/row vs scratch +3.64% time saved (IQR 9.62 pp), 5/8 wins
+yyjson_pool 3395.20 ns/row vs scratch +0.28% time saved (IQR 8.20 pp), 4/8 wins
+simdjson_dom 2254.02 ns/row vs scratch -48.74% time saved (IQR 12.35 pp), 0/8 wins
+yyjson_scratch 3338.55 ns/row

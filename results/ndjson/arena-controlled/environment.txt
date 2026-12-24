@@ -1,0 +1,11 @@
+gcc (Debian 14.2.0-19) 14.2.0
+Architecture:                            x86_64
+Model name:                              INTEL(R) XEON(R) PLATINUM 8573C
+runner_cpu=1
+rounds=8
+cflags=-O3 -Wall -Wextra
+7a4eaad70656803dcf052e5972f09765837f362f
+980f2ad3afb12729157b44ed33d2bac41b67b54b
+8b4a38dc994a110abaec8a400615567bd996105f
+149ea8ccfcaef5825c4b9e161bc9c43e525cc0b93ad335cf6b629bc725e923ab  ./telemetry.ndjson
+da52d7c3ea5b50418cb22f484a83d9fe16cd7521539ada4763f4c3310fc3e8c4  ./twitter.ndjson

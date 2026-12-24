@@ -1,0 +1,11 @@
+date_utc=2026-12-24T06:03:19Z
+uname=Linux runnervmee2he 7.0.0-1024-azure #25-Ubuntu SMP PREEMPT Wed Dec  2 14:21:04 UTC 2026 x86_64 GNU/Linux
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+VERSION_ID="26.04"
+ID=ubuntu
+nproc=4
+cc=gcc (gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0)
+cxx=g++ (g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0)
+arch_flag=<default>
+scratch_bytes=16384
+rounds=12
