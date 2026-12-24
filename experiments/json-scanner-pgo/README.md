@@ -25,13 +25,13 @@ Do próby działania można ograniczyć trening do `test_json`, podając go po �
 
 ## Porównanie łatki przy tych samych flagach PGO
 
-Ustaw `SCANNER_PATCH_CATALOG` na `jsonexamples/citm_catalog.json` z tej samej przypiętej rewizji simdjson co dokument Twittera. Skrypt sprawdza jego SHA-256. Kompiluje bazowy i zmodyfikowany skaner z użyciem profilu oraz `-fno-semantic-interposition`, bez LTO. Każdy moduł przechodzi ten sam trening z własnym profilem, stałym ziarnem testów i stałym `PYTHONHASHSEED`. Łatka dotyczy kopii źródeł i testu CPythona w katalogu roboczym.
+Ustaw `SCANNER_PATCH_CATALOG` na `jsonexamples/citm_catalog.json` z tej samej przypiętej rewizji simdjson co dokument Twittera. Skrypt sprawdza jego SHA-256. Kompiluje bazowy skaner, wariant SWAR i wariant split-scalar z użyciem profilu oraz `-fno-semantic-interposition`, bez LTO. Każdy moduł przechodzi ten sam trening z własnym profilem, stałym ziarnem testów i stałym `PYTHONHASHSEED`. Łatka dotyczy kopii źródeł i testu CPythona w katalogu roboczym.
 
 ```bash
 SCANNER_PATCH_CATALOG="$CITM_CATALOG" bash experiments/json-scanner-pgo/run.sh \
     work/build/main "$TWITTER" work/scanner-patch
 ```
 
-Porównanie obejmuje `json.loads()` w osobnych procesach uruchamiających ten sam interpreter oraz odczyt przez oba moduły w jednym procesie. Kontrole obejmują krótkie pola, liczby, sekwencje ucieczki, reprezentacje Unicode o szerokości jednego, dwóch i czterech bajtów oraz oba dokumenty. Poza `test_json` skrypt uruchamia rozszerzony test skanera z łatki i sprawdza zgodność wyników lub błędów w 30 160 przypadkach.
+Porównanie obejmuje `json.loads()` we wszystkich trzech wariantach w zrównoważonej kolejności oraz osobne porównania każdej łatki z bazą we wspólnym procesie. Wszystkie moduły używają tego samego interpretera. Kontrole obejmują krótkie pola, liczby, sekwencje ucieczki, reprezentacje Unicode o szerokości jednego, dwóch i czterech bajtów oraz oba dokumenty. Poza `test_json` skrypt uruchamia rozszerzony test skanera z łatki i sprawdza zgodność każdej łatki z bazą w 30 160 przypadkach. Split-scalar przechodzi też 7 696 prób bezpośredniego skanowania.
 
 [Wyniki porównania łatki na GCC 15.2.0](../../results/actions/51615897471/)

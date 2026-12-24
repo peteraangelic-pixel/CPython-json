@@ -75,6 +75,12 @@ fn cpython_report(data: BTreeMap<String, BTreeMap<String, Vec<f64>>>) -> Result<
                 ("pgo", "pgo+lto"),
                 ("lto", "pgo+lto"),
             ]
+        } else if series.contains_key("split-scalar") {
+            &[
+                ("main", "swar"),
+                ("main", "split-scalar"),
+                ("swar", "split-scalar"),
+            ]
         } else {
             &[("main", "candidate")]
         };

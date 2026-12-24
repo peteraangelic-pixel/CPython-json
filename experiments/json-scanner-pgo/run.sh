@@ -40,7 +40,8 @@ fi
     printf 'training_arg=%q\n' "$@"
     sha256sum "$source/Modules/_json.c" "$corpus"
     if [[ -n "$catalog" ]]; then
-        sha256sum "$catalog" deliverables/cpython-json.patch
+        sha256sum "$catalog" deliverables/cpython-json.patch \
+            experiments/cpython-json-split-scalar/split-scalar.patch
         printf 'PYTHONHASHSEED=%s\n' "$PYTHONHASHSEED"
     fi
 } > "$out/environment.txt"
@@ -71,17 +72,23 @@ runpy.run_module("test", run_name="__main__", alter_sys=True)
 
 modes=(default no-interposition profile profile-no-interposition)
 if [[ -n "$catalog" ]]; then
-    modes=(profile-no-interposition profile-patched-no-interposition)
+    modes=(profile-no-interposition profile-patched-no-interposition profile-split-no-interposition)
     mkdir -p "$out/patched/Modules" "$out/patched/Lib/test/test_json"
     cp "$source/Modules/_json.c" "$out/patched/Modules/"
     cp "$source/Lib/test/test_json/test_scanstring.py" "$out/patched/Lib/test/test_json/"
     git -C "$out/patched" init -q
     git -C "$out/patched" apply "$PWD/deliverables/cpython-json.patch"
+    mkdir -p "$out/split/Modules"
+    cp "$source/Modules/_json.c" "$out/split/Modules/"
+    git -C "$out/split" init -q
+    git -C "$out/split" apply "$PWD/experiments/cpython-json-split-scalar/split-scalar.patch"
 fi
 for mode in "${modes[@]}"; do
     module_source="$source/Modules/_json.c"
     if [[ "$mode" == profile-patched-* ]]; then
         module_source="$out/patched/Modules/_json.c"
+    elif [[ "$mode" == profile-split-* ]]; then
+        module_source="$out/split/Modules/_json.c"
     fi
     mkdir -p "$out/build/$mode"
     flags=(-march=x86-64-v3)
@@ -134,12 +141,19 @@ if [[ -n "$catalog" ]]; then
     done
     base="$out/build/${modes[0]}"
     patched="$out/build/${modes[1]}"
-    "$lab" check "$base/python-with-module" "$patched/python-with-module" | tee "$out/check.txt"
-    taskset -c "$cpu" "$lab" paired "$corpus" "$out/paired.json" "$python" \
-        "$base/_json$suffix" "$patched/_json$suffix" "$catalog" | tee "$out/paired.txt"
+    split="$out/build/${modes[2]}"
+    "$lab" check "$base/python-with-module" "$patched/python-with-module" | tee "$out/check-swar.txt"
+    "$lab" check "$base/python-with-module" "$split/python-with-module" | tee "$out/check-split.txt"
+    "$python" experiments/cpython-json-split-scalar/parity.py "$base/_json$suffix" \
+        "$split/_json$suffix" | tee "$out/parity-split.txt"
+    taskset -c "$cpu" "$lab" paired "$corpus" "$out/paired-swar.json" "$python" \
+        "$base/_json$suffix" "$patched/_json$suffix" "$catalog" | tee "$out/paired-swar.txt"
+    taskset -c "$cpu" "$lab" paired "$corpus" "$out/paired-split.json" "$python" \
+        "$base/_json$suffix" "$split/_json$suffix" "$catalog" | tee "$out/paired-split.txt"
     LAB_ONLY=json_ascii_text,json_latin1_text,json_bmp_text,json_wide_text,json_mixed_lengths,json_short_fields,json_numbers,json_escaped_text,json_twitter,json_citm_catalog \
         taskset -c "$cpu" "$lab" scanner-bench "$corpus" "$out/bench.json" \
-        "$base/python-with-module" "$patched/python-with-module" "$catalog" | tee "$out/bench.txt"
+        "$base/python-with-module" "$patched/python-with-module" "$catalog" \
+        "$split/python-with-module" | tee "$out/bench.txt"
     exit
 fi
 for comparison in default:no-interposition default:profile no-interposition:profile-no-interposition profile:profile-no-interposition; do

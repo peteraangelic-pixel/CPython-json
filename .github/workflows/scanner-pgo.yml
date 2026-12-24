@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       patch:
-        description: Compare the JSON patch with the stock scanner under PGO
+        description: Compare SWAR and split-scalar with the stock scanner under PGO
         type: boolean
         default: false
 permissions:

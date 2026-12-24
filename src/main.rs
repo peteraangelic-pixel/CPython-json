@@ -397,6 +397,12 @@ fn main() -> Result<()> {
             &[("main", base), ("candidate", patched)],
             Some(Path::new(catalog)),
         ),
+        ["scanner-bench", twitter, out, base, swar, catalog, split] => bench(
+            twitter,
+            out,
+            &[("main", base), ("swar", swar), ("split-scalar", split)],
+            Some(Path::new(catalog)),
+        ),
         ["v8", twitter, out, node] => v8_bench(twitter, out, node, None),
         ["v8", twitter, out, base, cand] => v8_bench(twitter, out, base, Some(cand)),
         ["report", files @ ..] if !files.is_empty() => report::files(files),
@@ -405,7 +411,7 @@ fn main() -> Result<()> {
              bench TWITTER OUT BASE_PY PATCHED_PY [RELEASE_PY] | \
              pgo-matrix TWITTER OUT NO_FLAGS PGO LTO PGO_LTO | \
              paired TWITTER OUT PY BASE_SO PATCHED_SO [CATALOG] | \
-             scanner-bench TWITTER OUT BASE_PY PATCHED_PY CATALOG | \
+             scanner-bench TWITTER OUT BASE_PY PATCHED_PY CATALOG [SPLIT_PY] | \
              v8 TWITTER OUT BASE_NODE [CAND_NODE] | report FILE..."
         ),
     }
