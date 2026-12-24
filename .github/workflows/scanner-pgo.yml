@@ -1,9 +1,6 @@
 name: JSON scanner profile isolation
 on:
   workflow_dispatch:
-  push:
-    branches: [codex/scanner-profile]
-    paths: ['.github/workflows/scanner-pgo.yml']
 permissions:
   contents: read
 jobs:
@@ -36,7 +33,6 @@ jobs:
         env:
           CC: gcc
           LAB_ROUNDS: '12'
-          LAB_ONLY: json_ascii_text,json_latin1_text,json_wide_text,json_mixed_lengths,json_short_fields,json_numbers,json_twitter
         run: |
           cargo build --release --locked
           bash experiments/json-scanner-pgo/run.sh work/build/main \

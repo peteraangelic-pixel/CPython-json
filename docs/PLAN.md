@@ -1,6 +1,6 @@
 # Plan wydajności CPythona, JSON i V8
 
-**Następny krok — zawęzić przyczynę wyniku w punkcie 1.** Stan bieżący, decyzje i link do próbek są w [krótkim podsumowaniu](STATUS.md). Progi i budżety są propozycją projektu.
+**Następny krok — porównać dekoder bazowy z łatką w kompilacji profilowej.** Stan bieżący, decyzje i link do próbek są w [krótkim podsumowaniu](STATUS.md). Progi i budżety są propozycją projektu.
 
 ## Jak wybieramy pracę
 
@@ -31,3 +31,4 @@
 | Etap | Stan | Następna czynność |
 | --- | --- | --- |
 | 1 | [Cztery kompilacje zmierzone](../results/actions/51605568976/) | Przygotować minimalny przykład pętli skanera i oddzielić wpływ profilu od dodatkowych flag konfiguracji. |
+| 1a | [Wpływ profilu odtworzony w samym module](../results/actions/51612845344/) | Wykorzystać wspólny interpreter do porównania bazy i łatki. Zmianę przepływu sterowania przed wektoryzacją można dalej badać osobno. |

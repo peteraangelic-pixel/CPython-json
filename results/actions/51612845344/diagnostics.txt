@@ -1,0 +1,28 @@
+default
+../../cpython/Modules/_json.c:505:35: optimized: loop vectorized using 32 byte vectors
+== Tests result: SUCCESS ==
+Total tests: run=252 skipped=3
+
+no-interposition
+../../cpython/Modules/_json.c:505:35: optimized: loop vectorized using 32 byte vectors
+== Tests result: SUCCESS ==
+Total tests: run=252 skipped=3
+
+profile
+../../cpython/Modules/_json.c:505:35: missed: couldn't vectorize loop
+../../cpython/Modules/_json.c:505:35: missed: not vectorized: unsupported control flow in loop.
+== Tests result: SUCCESS ==
+Total tests: run=252 skipped=3
+
+profile-no-interposition
+../../cpython/Modules/_json.c:505:35: missed: couldn't vectorize loop
+../../cpython/Modules/_json.c:505:35: missed: not vectorized: unsupported control flow in loop.
+== Tests result: SUCCESS ==
+Total tests: run=252 skipped=3
+
+profile training
+Using random seed: 2528944936
+Total tests: run=10,623 skipped=469
+profile-no-interposition training
+Using random seed: 957472757
+Total tests: run=10,623 skipped=469
