@@ -1,0 +1,11 @@
+[package]
+name = "cpython-json-lab"
+edition = "2021"
+version = "0.1.0"
+publish = false
+
+[dependencies]
+anyhow = "1"
+rayon = "1.10"
+serde_json = {version = "1", features = ["preserve_order", "float_roundtrip"]}
+csv = "1"

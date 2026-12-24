@@ -1,0 +1,45 @@
+name: Rust and NDJSON
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['src/**', 'scripts/**', 'Cargo.*', 'deliverables/*.cpp', '.github/workflows/lab.yml']
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          echo "RAYON_NUM_THREADS=$(nproc)" >> "$GITHUB_ENV"
+          nproc
+          lscpu
+          rustc --version
+      - run: |
+          cargo fmt --check
+          cargo clippy --release --locked --all-targets -- -D warnings
+          cargo test --release --locked
+          cargo build --release --locked
+          target/release/cpython-json-lab report results/cpython.json results/json-same-process.json results/*.csv
+      - uses: actions/checkout@v4
+        with:
+          repository: ibireme/yyjson
+          ref: 8b4a38dc994a110abaec8a400615567bd996105f
+          path: work/yyjson
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: simdjson/simdjson
+          ref: 980f2ad3afb12729157b44ed33d2bac41b67b54b
+          path: work/simdjson
+          persist-credentials: false
+      - run: bash scripts/native.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ndjson-samples
+          path: work/results/
+          if-no-files-found: error

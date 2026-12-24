@@ -1,0 +1,138 @@
+use anyhow::{ensure, Result};
+use rayon::prelude::*;
+use serde_json::{json, Value};
+use std::fs;
+use std::path::Path;
+
+fn telemetry(i: usize) -> String {
+    json!({
+        "id":i, "retweet_count":i%23, "temperature":18.625+(i%40) as f64/8.0,
+        "online":!i.is_multiple_of(11), "location":"North warehouse", "note":format!("sensor {}",i%200)
+    })
+    .to_string()
+}
+
+fn write_lines(lines: &[String], file: &Path) -> Result<()> {
+    let mut buffer = lines.join("\n");
+    buffer.push('\n');
+    fs::write(file, buffer)?;
+    Ok(())
+}
+
+pub fn generate(twitter: &Path, out: &Path) -> Result<()> {
+    let source: Value = serde_json::from_slice(&fs::read(twitter)?)?;
+    let statuses = source["statuses"]
+        .as_array()
+        .filter(|v| !v.is_empty())
+        .ok_or_else(|| anyhow::anyhow!("expected nonempty statuses"))?;
+    let tweets: Vec<_> = statuses.par_iter().map(Value::to_string).collect();
+    let telemetry: Vec<_> = (0..16000).into_par_iter().map(telemetry).collect();
+    fs::create_dir_all(out)?;
+    write_lines(&telemetry, &out.join("telemetry.ndjson"))?;
+    let mut batch = tweets.join("\n");
+    batch.push('\n');
+    fs::write(out.join("twitter.ndjson"), batch.repeat(30))?;
+    println!(
+        "{} telemetry rows and {} tweet rows",
+        telemetry.len(),
+        tweets.len() * 30
+    );
+    Ok(())
+}
+
+// The first 12,288 cases exercise every offset, key/value role and strict mode.
+pub fn cases() -> Vec<(String, bool)> {
+    let tails = [
+        "\"",
+        "\\\"x\"",
+        "\\\\x\"",
+        "\\u00e9x\"",
+        "\\ud834\\udd20x\"",
+        "\\uZZZZx\"",
+        "\\q\"",
+        "",
+        "\\",
+        "\\u001",
+        "\r\"",
+        "\0\"",
+        "\x1f\"",
+        "é\"",
+        "ż\"",
+        "🐍\"",
+    ];
+    let mut cases: Vec<_> = (0..96)
+        .into_par_iter()
+        .flat_map_iter(|size| {
+            let mut group = Vec::new();
+            for ch in ["a", "é"] {
+                let prefix = ch.repeat(size);
+                for tail in tails {
+                    for strict in [true, false] {
+                        group.push((format!("\"{prefix}{tail}"), strict));
+                        group.push((format!("{{\"{prefix}{tail}:1}}"), strict));
+                    }
+                }
+            }
+            group
+        })
+        .collect();
+    // Hit each possible byte at all offsets in a word after a long prefix.
+    for byte in 0..=255u8 {
+        for offset in 0..8 {
+            for strict in [true, false] {
+                cases.push((
+                    format!("\"{}{}tail\"", "a".repeat(48 + offset), char::from(byte)),
+                    strict,
+                ));
+            }
+        }
+    }
+    for n in [
+        0, 1, 7, 8, 15, 16, 31, 32, 63, 64, 127, 128, 255, 256, 1024, 4096,
+    ] {
+        for tail in tails {
+            for strict in [true, false] {
+                cases.push((
+                    format!("\"{}\\n{}{tail}", "x".repeat(n), "y".repeat(n)),
+                    strict,
+                ));
+            }
+        }
+    }
+    cases
+}
+
+pub fn documents(twitter: &Path) -> Result<Vec<(&'static str, String)>> {
+    let api = |seq| json!({"status":"ok","seq":seq,"value":23.625,"active":true});
+    let repeated = |s: &str, n, count| serde_json::to_string(&vec![s.repeat(n); count]);
+    let fields: Vec<_> = (0..1200).map(api).collect();
+    let mut state = 42u64;
+    let numbers: Vec<_> = (0..4000)
+        .map(|_| {
+            state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+            (state >> 11) as f64 / (1u64 << 53) as f64
+        })
+        .collect();
+    let twitter = fs::read_to_string(twitter)?;
+    ensure!(!twitter.is_empty(), "empty sample");
+    Ok(vec![
+        ("json_small", api(3).to_string()),
+        ("json_short_fields", serde_json::to_string(&fields)?),
+        ("json_numbers", serde_json::to_string(&numbers)?),
+        (
+            "json_ascii_text",
+            repeated(
+                "The temperature reading was successfully reported by the sensor. ",
+                15,
+                70,
+            )?,
+        ),
+        ("json_latin1_text", repeated("mesure café à côté ", 60, 70)?),
+        ("json_wide_text", repeated("zażółć gęślą jaźń 🐍 ", 50, 70)?),
+        (
+            "json_escaped_text",
+            repeated("quote:\" slash:\\ tab:\t\n", 40, 55)?,
+        ),
+        ("json_twitter", twitter),
+    ])
+}
