@@ -1,57 +1,66 @@
-# Odtworzenie eksperymentów
+# Powtarzanie pomiarów
 
-Katalog `deliverables/` oraz check-outy projektów leżą obok siebie. Skrypty zapisują wyniki do `results/`. Pliki `cpython-import.patch` i `cpython-json.patch` można zastosować osobno. Oba zawierają test ukierunkowany na zachowanie zmienionego kodu.
+Polecenia uruchamiaj w katalogu głównym repozytorium na Linuksie z Git, GCC, G++, Pythonem 3 i stabilnym Rustem. Pierwotne skrypty oraz instrukcje dla obu eksperymentów znajdują się w [pierwszym commicie](https://github.com/peteraangelic-pixel/CPython-json/tree/25adda29f86e45006cc09310f3f286bafeab76ff/deliverables). Nowe narzędzia zapisują pomiary w ignorowanym przez Git katalogu `work`.
 
-| Źródło | Wersja |
-|---|---|
-| CPython, gałąź rozwojowa | `e67114d12f1301e507ca75b86ab199cafaa92c41` |
-| CPython, oficjalne wydanie | `v3.14.11`, `28de0e370c679378fe11ef1de8aecc6df1329e99` |
-| pyperformance | `726183e030a9e6f6bc6011854960297986dc9684` |
-| pyperf | `2.10.0` |
-| yyjson | `0.12.0` |
-| simdjson | `v4.2.4` |
-
-## Budowa CPythona
-
-Utwórz trzy check-outy o nazwach `cpython`, `cpython-3.14.11` i `cpython-candidate`. Pierwszy i trzeci powinny wskazywać ten sam commit rozwojowy. Zastosuj obie łatki w `cpython-candidate`.
+## Budowa i odczyt danych historycznych
 
 ```bash
-git -C cpython-candidate apply ../deliverables/cpython-import.patch ../deliverables/cpython-json.patch
-mkdir -p build/main build/release build/candidate results
-(cd build/main && ../../cpython/configure --without-ensurepip && make -j2)
-(cd build/release && ../../cpython-3.14.11/configure --without-ensurepip && make -j2)
-(cd build/candidate && ../../cpython-candidate/configure --without-ensurepip && make -j2)
+cargo test --release --locked
+cargo build --release --locked
+lab=target/release/cpython-json-lab
+"$lab" report results/cpython.json results/json-same-process.json results/*.csv
+"$lab" report results/rust/{cpython,paired}.json
 ```
 
-Wybierz dostępny rdzeń w `taskset` i `--affinity` przed uruchomieniem. Na użytej maszynie był to rdzeń 1. Katalogi `pyperf` i `pyperformance` zawierają podane wersje repozytoriów. Stosowane jest domyślne `-O3` z konfiguracji CPythona i nie włączono PGO ani LTO.
+Dodatnia zmiana oznacza skrócenie czasu. Program liczy medianę procentowych zmian w parach i podaje liczbę wygranych. Każda para obejmuje identyczne dane. Dla NDJSON czas prototypu odnosimy do każdego z trzech pozostałych wariantów. Dla CPythona punktem odniesienia jest czysta wersja rozwojowa. Surowe czasy CPythona są w sekundach.
+
+## Biblioteki i dane NDJSON
 
 ```bash
-bash deliverables/run_checks.sh
+mkdir -p work/results
+git clone --branch 0.12.0 --depth 1 https://github.com/ibireme/yyjson.git work/yyjson
+git clone --branch v4.2.4 --depth 1 https://github.com/simdjson/simdjson.git work/simdjson
+bash scripts/native.sh
+```
+
+Skrypt sprawdza sumy obu plików wejściowych. Używa 16 tys. rekordów syntetycznych i 100 wpisów Twitter powtórzonych 30 razy. Pomiar obejmuje pełne parsowanie, odczyt dwóch pól i zwalnianie wyników. Odczyt pliku i podział na wiersze odbywają się przed pomiarem. Program C++ porównuje pełne drzewa trzech wariantów yyjson, a także dwa pola każdego rekordu z wynikiem simdjson.
+
+## Koszt generowania danych
+
+```bash
+mkdir -p work/legacy/deliverables
+git show 25adda2:deliverables/make_corpora.py > work/legacy/deliverables/make_corpora.py
+ln -s ../simdjson work/legacy/simdjson
+cargo run --release --locked --example generator > work/results/generator.csv
+```
+
+Wymaga historii Git z pierwszym commitem. Pomiar obejmuje uruchomienie procesu, generowanie danych i zapis plików. Poza czasem pomiaru każda próba Rusta sprawdza zgodność z generatorem w Pythonie. Pierwsza runda rozgrzewa pamięć podręczną. Zapisanych jest 12 rund ze zmienną kolejnością.
+
+## CPython
+
+```bash
+bash scripts/build-cpython.sh
+base=work/build/main
+candidate=work/build/candidate
+twitter=work/simdjson/jsonexamples/twitter.json
+"$lab" check "$base/python" "$candidate/python"
+"$lab" bench "$twitter" work/results/cpython.json "$base/python" "$candidate/python"
+"$lab" paired "$twitter" work/results/paired.json "$base/python" \
+    "$base"/Modules/_json.*.so "$candidate"/Modules/_json.*.so
+```
+
+Budowa wymaga świeżych katalogów `work/cpython*`. Skrypt pobiera commit `e67114d12f1301e507ca75b86ab199cafaa92c41` i buduje wersję bazową oraz wariant z obiema łatkami. Dla wydania 3.14.11 można dodać ścieżkę do trzeciego interpretera na końcu polecenia `bench`. Lokalne próby korzystały z kompilacji GCC 14.2 z `--without-ensurepip`, bez PGO i LTO, z przypięciem do rdzenia 1. Actions korzysta z dostępnych procesorów maszyny. Zmienna `LAB_ROUNDS` ustala liczbę rund, domyślnie 12, wielokrotność sześciu. Liczbę wątków do przygotowania danych i kontroli ustawia `RAYON_NUM_THREADS`.
+
+W trybie `paired` każdy proces ładuje oba moduły rozszerzeń tego samego ABI. W kolejnych rundach zmienia się kolejność ładowania i pomiaru. Próbki skryptów historycznych i Rust różnią się m.in. formatowaniem dokumentów i generatorem liczb. Porównuj warianty w obrębie jednej serii.
+
+## Oficjalne obciążenia pyperformance
+
+```bash
+git clone --depth 1 --branch 2.10.0 https://github.com/psf/pyperf.git work/pyperf
+git init work/pyperformance
+git -C work/pyperformance fetch --depth 1 https://github.com/python/pyperformance.git 726183e030a9e6f6bc6011854960297986dc9684
+git -C work/pyperformance checkout --detach FETCH_HEAD
 bash deliverables/run_pyperformance.sh
-taskset -c 1 python3 deliverables/bench_cpython.py \
-  --python release=build/release/python --python main=build/main/python \
-  --python candidate=build/candidate/python --output results/cpython.json
-python3 deliverables/summarize.py cpython results/cpython.json
 ```
 
-Skrypt `run_checks.sh` wywołuje również test programu NDJSON. Zbuduj go przed uruchomieniem skryptu lub uruchom najpierw jego polecenia dotyczące CPythona.
-
-## Budowa i pomiary NDJSON
-
-Katalogi `yyjson` i `simdjson` zawierają wymienione wydania. Skrypt tworzy syntetyczne komunikaty telemetryczne i plik rekordów na podstawie próbki dostarczonej przez simdjson. Dane są wczytane i podzielone na rekordy przed pomiarem. Badamy pełne parsowanie każdego rekordu oraz odczyt dwóch pól.
-
-```bash
-bash deliverables/run_ndjson.sh
-python3 deliverables/summarize.py ndjson results/ndjson-telemetry.csv
-python3 deliverables/summarize.py ndjson results/ndjson-twitter.csv
-```
-
-Bramka poprawności porównuje całe drzewa wyników wersji yyjson oraz oba pola każdego rekordu z wynikiem z simdjson. Mały test sprawdza poprawne przejście na standardowy alokator po wyczerpaniu bufora i odrzucanie niepoprawnego JSON-u. Czas konfiguracji i wczytania plików pozostaje poza pomiarem. Pomiar obejmuje zwolnienie wyniku po przetworzeniu każdego rekordu.
-
-Można także uruchomić oba skanery `_json` w tym samym procesie. Użyj bibliotek z kompilacji dla tej samej architektury i tego samego commitu CPythona.
-
-```bash
-taskset -c 1 build/main/python deliverables/bench_json_same_process.py \
-  build/main/build/lib.*/_json.*.so build/candidate/build/lib.*/_json.*.so \
-  results/json-same-process.json
-```
+Każde uruchomienie tworzy nowy katalog wyników, aby uniknąć porównywania z pomiarami pozostawionymi przez poprzednie wersje kodu.

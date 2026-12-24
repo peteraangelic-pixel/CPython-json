@@ -1,0 +1,65 @@
+results/pyperf-vD4gWRzL
+.......
+WARNING: the benchmark result may be unstable
+* Not enough samples to get a stable result (95% certainly of less than 1% variation)
+
+Try to rerun the benchmark with more runs, values and/or loops.
+Run 'python -m pyperf system tune' command to reduce the system jitter.
+Use pyperf stats, pyperf dump and pyperf hist to analyze results.
+Use --quiet option to hide these warnings.
+
+json_loads: Mean +- std dev: 30.0 us +- 2.1 us
+.......
+WARNING: the benchmark result may be unstable
+* Not enough samples to get a stable result (95% certainly of less than 1% variation)
+
+Try to rerun the benchmark with more runs, values and/or loops.
+Run 'python -m pyperf system tune' command to reduce the system jitter.
+Use pyperf stats, pyperf dump and pyperf hist to analyze results.
+Use --quiet option to hide these warnings.
+
+json_loads: Mean +- std dev: 29.8 us +- 1.6 us
+Benchmark hidden because not significant (1): json_loads
+.......
+WARNING: the benchmark result may be unstable
+* Not enough samples to get a stable result (95% certainly of less than 1% variation)
+
+Try to rerun the benchmark with more runs, values and/or loops.
+Run 'python -m pyperf system tune' command to reduce the system jitter.
+Use pyperf stats, pyperf dump and pyperf hist to analyze results.
+Use --quiet option to hide these warnings.
+
+python_startup: Mean +- std dev: 19.1 ms +- 1.6 ms
+.......
+WARNING: the benchmark result may be unstable
+* the standard deviation (4.49 ms) is 20% of the mean (23.0 ms)
+* the maximum (37.6 ms) is 64% greater than the mean (23.0 ms)
+
+Try to rerun the benchmark with more runs, values and/or loops.
+Run 'python -m pyperf system tune' command to reduce the system jitter.
+Use pyperf stats, pyperf dump and pyperf hist to analyze results.
+Use --quiet option to hide these warnings.
+
+python_startup: Mean +- std dev: 23.0 ms +- 4.5 ms
+Mean +- std dev: [python_startup-main] 19.1 ms +- 1.6 ms -> [python_startup-candidate] 23.0 ms +- 4.5 ms: 1.21x slower
+.......
+WARNING: the benchmark result may be unstable
+* Not enough samples to get a stable result (95% certainly of less than 1% variation)
+
+Try to rerun the benchmark with more runs, values and/or loops.
+Run 'python -m pyperf system tune' command to reduce the system jitter.
+Use pyperf stats, pyperf dump and pyperf hist to analyze results.
+Use --quiet option to hide these warnings.
+
+stdlib_startup: Mean +- std dev: 320 ms +- 25 ms
+.......
+WARNING: the benchmark result may be unstable
+* Not enough samples to get a stable result (95% certainly of less than 1% variation)
+
+Try to rerun the benchmark with more runs, values and/or loops.
+Run 'python -m pyperf system tune' command to reduce the system jitter.
+Use pyperf stats, pyperf dump and pyperf hist to analyze results.
+Use --quiet option to hide these warnings.
+
+stdlib_startup: Mean +- std dev: 293 ms +- 19 ms
+Mean +- std dev: [stdlib_startup-main] 320 ms +- 25 ms -> [stdlib_startup-candidate] 293 ms +- 19 ms: 1.09x faster

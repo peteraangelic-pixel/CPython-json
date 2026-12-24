@@ -6,8 +6,12 @@ use std::path::Path;
 
 fn telemetry(i: usize) -> String {
     json!({
-        "id":i, "retweet_count":i%23, "temperature":18.625+(i%40) as f64/8.0,
-        "online":!i.is_multiple_of(11), "location":"North warehouse", "note":format!("sensor {}",i%200)
+        "id": i,
+        "retweet_count": i % 23,
+        "temperature": 18.625 + (i % 40) as f64 / 8.0,
+        "online": !i.is_multiple_of(11),
+        "location": "North warehouse",
+        "note": format!("sensor {}", i % 200)
     })
     .to_string()
 }
@@ -99,6 +103,26 @@ pub fn cases() -> Vec<(String, bool)> {
             }
         }
     }
+    // Include mixed strings in addition to the exhaustive boundary cases.
+    // A separate seed per case keeps the corpus independent of thread count.
+    let alphabet: Vec<_> = "abcdefq\"\\\x01\x1f\r\n\u{80}ÿą🐍".chars().collect();
+    let mixed: Vec<_> = (0..5000u64)
+        .into_par_iter()
+        .map(|seed| {
+            let mut state = seed + 1933;
+            let mut draw = |bound: usize| {
+                state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+                (state >> 32) as usize % bound
+            };
+            let mut document = format!("\"{}", "a".repeat(draw(180)));
+            for _ in 0..draw(12) {
+                document.push(alphabet[draw(alphabet.len())]);
+            }
+            document.push_str(tails[draw(tails.len())]);
+            (document, draw(2) == 1)
+        })
+        .collect();
+    cases.extend(mixed);
     cases
 }
 
@@ -135,4 +159,22 @@ pub fn documents(twitter: &Path) -> Result<Vec<(&'static str, String)>> {
         ),
         ("json_twitter", twitter),
     ])
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn case_order_is_independent_of_parallelism() {
+        let generate = |threads| {
+            rayon::ThreadPoolBuilder::new()
+                .num_threads(threads)
+                .build()
+                .unwrap()
+                .install(cases)
+        };
+        let cases = generate(1);
+        assert_eq!(cases.len(), 21_896);
+        assert_eq!(cases, generate(3));
+    }
 }

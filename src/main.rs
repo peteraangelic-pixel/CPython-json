@@ -159,12 +159,20 @@ fn main() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
     let args: Vec<_> = args.iter().map(String::as_str).collect();
     match args.as_slice() {
-        ["generate",twitter,out]=>data::generate(Path::new(twitter),Path::new(out)),
-        ["check",base,patched]=>check(base,patched),
-        ["bench",twitter,out,base,patched]=>bench(twitter,out,base,patched,None),
-        ["bench",twitter,out,base,patched,release]=>bench(twitter,out,base,patched,Some(release)),
-        ["paired",twitter,out,python,base,patched]=>paired(twitter,out,python,base,patched),
-        ["report",files @ ..] if !files.is_empty()=>report::files(files),
-        _=>bail!("usage: cpython-json-lab generate TWITTER DIR | check BASE_PY PATCHED_PY | bench TWITTER OUT BASE_PY PATCHED_PY [RELEASE_PY] | paired TWITTER OUT PY BASE_SO PATCHED_SO | report FILE..."),
+        ["generate", twitter, out] => data::generate(Path::new(twitter), Path::new(out)),
+        ["check", base, patched] => check(base, patched),
+        ["bench", twitter, out, base, patched] => bench(twitter, out, base, patched, None),
+        ["bench", twitter, out, base, patched, release] => {
+            bench(twitter, out, base, patched, Some(release))
+        }
+        ["paired", twitter, out, python, base, patched] => {
+            paired(twitter, out, python, base, patched)
+        }
+        ["report", files @ ..] if !files.is_empty() => report::files(files),
+        _ => bail!(
+            "usage: cpython-json-lab generate TWITTER DIR | check BASE_PY PATCHED_PY | \
+             bench TWITTER OUT BASE_PY PATCHED_PY [RELEASE_PY] | \
+             paired TWITTER OUT PY BASE_SO PATCHED_SO | report FILE..."
+        ),
     }
 }

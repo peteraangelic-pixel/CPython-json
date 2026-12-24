@@ -1,0 +1,21 @@
+...........
+WARNING: the benchmark result may be unstable
+* the standard deviation (2.33 ms) is 12% of the mean (20.1 ms)
+
+Try to rerun the benchmark with more runs, values and/or loops.
+Run 'python -m pyperf system tune' command to reduce the system jitter.
+Use pyperf stats, pyperf dump and pyperf hist to analyze results.
+Use --quiet option to hide these warnings.
+
+python_startup: Mean +- std dev: 20.1 ms +- 2.3 ms
+...........
+WARNING: the benchmark result may be unstable
+* Not enough samples to get a stable result (95% certainly of less than 1% variation)
+
+Try to rerun the benchmark with more runs, values and/or loops.
+Run 'python -m pyperf system tune' command to reduce the system jitter.
+Use pyperf stats, pyperf dump and pyperf hist to analyze results.
+Use --quiet option to hide these warnings.
+
+python_startup: Mean +- std dev: 18.9 ms +- 1.5 ms
+Mean +- std dev: [reverse-main] 18.9 ms +- 1.5 ms -> [reverse-candidate] 20.1 ms +- 2.3 ms: 1.06x slower
