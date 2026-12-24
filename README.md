@@ -2,7 +2,7 @@
 
 Eksperymenty z wydajnością CPythona i przetwarzania NDJSON. Repozytorium zawiera dwie łatki do przypiętej wersji CPythona, prototyp zarządzania pamięcią dla yyjson i narzędzia pomiarowe w Rust z Rayonem.
 
-[Recenzja i plan](REVIEW.md) · [Plan dla V8](docs/V8_JSON_PLAN.md) · [Odtworzenie pomiarów](deliverables/REPRODUKCJA.md) · [Pierwszy raport](deliverables/RAPORT.md) · [GitHub Actions](https://github.com/peteraangelic-pixel/CPython-json/actions)
+[Plan i budżet eksperymentów](docs/PLAN.md) · [Recenzja](REVIEW.md) · [Plan dla V8](docs/V8_JSON_PLAN.md) · [Odtworzenie pomiarów](deliverables/REPRODUKCJA.md) · [Pierwszy raport](deliverables/RAPORT.md) · [GitHub Actions](https://github.com/peteraangelic-pixel/CPython-json/actions)
 
 ## Audyt rdzenia CPythona
 
