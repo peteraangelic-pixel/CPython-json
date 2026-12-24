@@ -104,4 +104,13 @@ Na **Intel Xeon 6975P-C** (`Ubuntu 26.04.1 LTS`, **GCC 15.2.0**, `scratch_bytes=
 - `telemetry`: `yyjson` 67,70 ns/row vs scratch **+7,04%** (IQR 1,04 pp, 12/12), `yyjson_pool` 65,34 ns/row vs scratch **+3,71%** (IQR 0,83 pp, 11/12), `simdjson_dom` 73,17 ns/row vs scratch **+14,20%** (IQR 1,23 pp, 12/12), `yyjson_scratch` **62,91 ns/row**.
 - `twitter`: `yyjson` 1972,35 ns/row vs scratch **+2,70%** (IQR 0,51 pp, 12/12), `yyjson_pool` 1911,97 ns/row vs scratch −0,15% (5/12), `simdjson_dom` **1242,30 ns/row** vs scratch **−54,02%** (IQR 0,70 pp, 0/12).
 
+### Sweep rozmiaru areny NDJSON i `-march=x86-64-v3` (wszystkie na Ubuntu 26.04.1 LTS, GCC 15.2.0)
+
+| Run | CPU | `-march` | Bufor | `telemetry` vs `yyjson` | `telemetry` vs `pool` | `telemetry` vs `simdjson` | `twitter` fallbacki | `twitter` vs `yyjson` | `twitter` vs `simdjson` |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| [`51522954975`](https://github.com/peteraangelic-pixel/CPython-json/actions/runs/51522954975) | AMD EPYC 7763 | default | 4 KiB | **+4,01%** (12/12) | +3,22% (10/12) | +9,03% (12/12) | **100,00%** | −1,55% (2/12) | −32,34% (0/12) |
+| [`51522958786`](https://github.com/peteraangelic-pixel/CPython-json/actions/runs/51522958786) | AMD EPYC 9V45 | default | 16 KiB | **+8,79%** (12/12) | +3,84% (11/12) | **+26,51%** (12/12) | **73,00%** | +1,18% (7/12) | −31,58% (0/12) |
+| [`51509053894`](https://github.com/peteraangelic-pixel/CPython-json/actions/runs/51509053894) | Intel Xeon 6975P-C | default | 64 KiB | **+7,04%** (12/12) | +3,71% (11/12) | +14,20% (12/12) | **0,00%** | +2,70% (12/12) | −54,02% (0/12) |
+| [`51522962402`](https://github.com/peteraangelic-pixel/CPython-json/actions/runs/51522962402) | Intel Xeon 6973P-C | `x86-64-v3` | 64 KiB | **+6,96%** (12/12) | +4,25% (12/12) | +8,76% (11/12) | **0,00%** | +2,77% (11/12) | −48,47% (0/12) |
+
 Osobny plan dla V8 (`JSON.parse`): [docs/V8_JSON_PLAN.md](docs/V8_JSON_PLAN.md).

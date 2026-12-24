@@ -29,7 +29,7 @@ jobs:
           gcc --version | head -n 1
           g++ --version | head -n 1
           rustc --version
-      - run: bash -n scripts/*.sh deliverables/*.sh
+      - run: bash -n scripts/*.sh deliverables/*.sh && (command -v node >/dev/null && node --check scripts/worker_v8.js || true)
       - run: |
           cargo fmt --check
           cargo clippy --release --locked --all-targets -- -D warnings
@@ -53,6 +53,11 @@ jobs:
           export SCRATCH_BYTES="${{ inputs.scratch_bytes || '65536' }}"
           export NATIVE_ARCH="${{ inputs.native_arch || '' }}"
           bash scripts/native.sh
+          if command -v node >/dev/null 2>&1; then
+            LAB_ROUNDS=2 target/release/cpython-json-lab v8 \
+              work/simdjson/jsonexamples/twitter.json work/results/v8.json node \
+              | tee work/results/v8.txt
+          fi
         shell: bash
       - name: Publish summary and annotations
         if: always()
@@ -78,6 +83,9 @@ jobs:
           fi
           if [[ -f work/results/native.txt ]]; then
             echo "::notice title=native::$(tr '\n' '|' < work/results/native.txt)"
+          fi
+          if [[ -f work/results/v8.txt ]]; then
+            echo "::notice title=v8::$(tr '\n' '|' < work/results/v8.txt)"
           fi
       - uses: actions/upload-artifact@v4
         if: always()
