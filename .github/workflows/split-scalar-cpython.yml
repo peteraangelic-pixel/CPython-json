@@ -1,0 +1,207 @@
+name: CPython split-scalar matrix
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/52a636e5-cpython-json]
+    paths:
+      - 'experiments/cpython-json-split-scalar/**'
+      - '.github/workflows/split-scalar-cpython.yml'
+permissions:
+  contents: read
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: simdjson/simdjson
+          ref: 980f2ad3afb12729157b44ed33d2bac41b67b54b
+          path: work/simdjson
+          persist-credentials: false
+      - name: Build base CPython and Rust lab
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/results work/so
+          {
+            gcc --version | head -n 1
+            lscpu | grep -E '^(Model name|Architecture|CPU\(s\)):'
+          } | tee work/results/env.txt
+
+          commit=e67114d12f1301e507ca75b86ab199cafaa92c41
+          git init -q work/cpython
+          git -C work/cpython fetch --depth 1 https://github.com/python/cpython.git "$commit"
+          git -C work/cpython checkout --detach FETCH_HEAD
+          test "$(git -C work/cpython rev-parse HEAD)" = "$commit"
+
+          git -C work/cpython apply --check "$PWD/deliverables/cpython-json.patch"
+          git -C work/cpython apply --check "$PWD/experiments/cpython-json-split-scalar/split-scalar.patch"
+
+          mkdir -p work/build/main
+          (
+            cd work/build/main
+            ../../cpython/configure --without-ensurepip CFLAGS="-march=x86-64-v3"
+            make -s -j"$(nproc)"
+          )
+          cargo build --release --locked
+      - name: Build 6 isolated Modules/_json.so variants (plain & PGO)
+        shell: bash
+        run: |
+          set -euo pipefail
+          py="$PWD/work/build/main/python"
+          build_dir="$PWD/work/build/main"
+          ext=$("$py" -c "import sysconfig; print(sysconfig.get_config_var('EXT_SUFFIX'))")
+          orig_so="$build_dir/Modules/_json$ext"
+          cp "$orig_so" "$PWD/work/so/orig$ext"
+          trap 'cp "$PWD/work/so/orig$ext" "$orig_so"' EXIT
+
+          # Capture exact CPython compiler flags for Modules/_json.c.
+          py_cflags=$("$py" -c 'import sysconfig; print(" ".join(filter(None, [sysconfig.get_config_var(k) for k in ("PY_CORE_MODULE_CFLAGS", "PY_CFLAGS", "PY_CFLAGS_NODIST", "CCSHARED")])))')
+          ldshared=$("$py" -c 'import sysconfig; print(sysconfig.get_config_var("LDSHARED"))')
+          echo "py_cflags=$py_cflags" >> work/results/env.txt
+          echo "ext=$ext" >> work/results/env.txt
+
+          # Prepare clean per-variant source trees.
+          for v in main json-only split-scalar; do
+            rm -rf "work/src-$v"
+            git -C work/cpython worktree add --detach "$PWD/work/src-$v" HEAD
+          done
+          git -C work/src-json-only apply "$PWD/deliverables/cpython-json.patch"
+          git -C work/src-split-scalar apply "$PWD/experiments/cpython-json-split-scalar/split-scalar.patch"
+
+          compile_json() {
+            local v="$1" mode="$2" extra="$3"
+            local src="$PWD/work/src-$v"
+            local obj="$PWD/work/so/${v}-${mode}.o"
+            local so="$PWD/work/so/${v}-${mode}${ext}"
+            local vec="$PWD/work/results/vec-${v}-${mode}.txt"
+            local dis="$PWD/work/results/dis-${v}-${mode}.txt"
+            # shellcheck disable=SC2086
+            gcc -c -O3 -march=x86-64-v3 -fPIC -DPy_BUILD_CORE_MODULE \
+              $py_cflags $extra \
+              -I"$build_dir" -I"$build_dir/Include" \
+              -I"$src/Include" -I"$src/Include/internal" \
+              -fopt-info-vec-optimized -fopt-info-vec-missed \
+              "$src/Modules/_json.c" -o "$obj" 2> "$vec"
+            # shellcheck disable=SC2086
+            $ldshared "$obj" $extra -o "$so"
+            objdump -d "$so" > "$dis" 2>/dev/null || true
+          }
+
+          for v in main json-only split-scalar; do
+            echo "=== $v plain ==="
+            compile_json "$v" plain ""
+
+            echo "=== $v pgo ==="
+            prof="$PWD/work/prof-$v"
+            rm -rf "$prof" && mkdir -p "$prof"
+            compile_json "$v" gen "-fprofile-generate=$prof"
+            cp "$PWD/work/so/${v}-gen${ext}" "$orig_so"
+            "$py" -m test test_json
+            compile_json "$v" pgo "-fprofile-use=$prof -fprofile-correction"
+          done
+
+          # Restore original before test/bench step.
+          cp "$PWD/work/so/orig$ext" "$orig_so"
+          {
+            echo "=== test_json on pgo split-scalar ==="
+            cp "$PWD/work/so/split-scalar-pgo${ext}" "$orig_so"
+            "$py" -m test test_json
+          } 2>&1 | tee work/results/test-split-scalar.txt
+
+          cp "$PWD/work/so/orig$ext" "$orig_so"
+          # Parity check via cpython-json-lab (30,160 cases) by swapping candidate into a tiny copy?
+          # Run check against plain and pgo split-scalar by swapping orig_so safely.
+          cp "$PWD/work/so/orig$ext" "$orig_so"
+          for pair in "main-plain split-scalar-plain" "main-pgo split-scalar-pgo" "main-pgo json-only-pgo"; do
+            set -- $pair
+            base_tag="$1"; cand_tag="$2"
+            echo "=== check $base_tag vs $cand_tag ==="
+            "$py" "$PWD/experiments/cpython-json-split-scalar/parity.py" \
+              "$PWD/work/so/${base_tag}${ext}" "$PWD/work/so/${cand_tag}${ext}" \
+              | tee -a work/results/parity.txt
+          done
+          cp "$PWD/work/so/orig$ext" "$orig_so"
+      - name: Run paired benchmarks (plain & PGO, 12 rounds)
+        shell: bash
+        run: |
+          set -euo pipefail
+          py="$PWD/work/build/main/python"
+          lab="$PWD/target/release/cpython-json-lab"
+          twitter="$PWD/work/simdjson/jsonexamples/twitter.json"
+          ext=$("$py" -c "import sysconfig; print(sysconfig.get_config_var('EXT_SUFFIX'))")
+          export RAYON_NUM_THREADS=$(nproc)
+          export LAB_ROUNDS=12
+
+          "$lab" paired "$twitter" work/results/paired-plain-split.json "$py" \
+            "$PWD/work/so/main-plain${ext}" "$PWD/work/so/split-scalar-plain${ext}"
+          "$lab" paired "$twitter" work/results/paired-plain-swar.json "$py" \
+            "$PWD/work/so/main-plain${ext}" "$PWD/work/so/json-only-plain${ext}"
+          "$lab" paired "$twitter" work/results/paired-pgo-split.json "$py" \
+            "$PWD/work/so/main-pgo${ext}" "$PWD/work/so/split-scalar-pgo${ext}"
+          "$lab" paired "$twitter" work/results/paired-pgo-swar.json "$py" \
+            "$PWD/work/so/main-pgo${ext}" "$PWD/work/so/json-only-pgo${ext}"
+      - name: Publish summary and annotations (<=10)
+        if: always()
+        shell: bash
+        run: |
+          lab="$PWD/target/release/cpython-json-lab"
+          if [[ -f work/results/env.txt ]]; then
+            echo "::notice title=env::$(head -n 5 work/results/env.txt | paste -sd '|' -)"
+          fi
+          for mode in plain pgo; do
+            line=""
+            for v in main json-only split-scalar; do
+              dis="work/results/dis-${v}-${mode}.txt"
+              vec="work/results/vec-${v}-${mode}.txt"
+              cnt=0
+              if [[ -f "$dis" ]]; then
+                cnt=$(grep -cE '\b[yz]mm[0-9]+' "$dis" || true)
+              fi
+              opt=""
+              miss=""
+              if [[ -f "$vec" ]]; then
+                opt=$(grep -i 'optimized: loop vectorized' "$vec" | sed 's|.*/Modules/_json.c:||' | paste -sd ',' - || true)
+                miss=$(grep -i 'unsupported control flow' "$vec" | sed 's|.*/Modules/_json.c:||' | paste -sd ',' - || true)
+              fi
+              line+="${v}:ymm=${cnt} opt=[${opt:-none}] miss=[${miss:-none}] | "
+            done
+            echo "::notice title=vec_${mode}::${line}"
+          done
+          chk=""
+          if [[ -f work/results/parity.txt ]]; then
+            chk+=$(paste -sd '|' work/results/parity.txt)
+          fi
+          if [[ -f work/results/test-split-scalar.txt ]]; then
+            chk+=" | "$(tail -n 3 work/results/test-split-scalar.txt | paste -sd ' ' -)
+          fi
+          echo "::notice title=checks::${chk:-none}"
+          if [[ -x "$lab" ]]; then
+            for tag in plain-split plain-swar pgo-split pgo-swar; do
+              f="work/results/paired-${tag}.json"
+              if [[ -f "$f" ]]; then
+                summary=$("$lab" report "$f" | tail -n +2 | paste -sd '|' -)
+                echo "::notice title=${tag}::${summary}"
+              fi
+            done
+          fi
+          {
+            echo "## CPython split-scalar matrix"
+            for f in work/results/paired-*.json; do
+              [[ -f "$f" ]] || continue
+              echo "### $f"
+              echo '```'
+              "$lab" report "$f"
+              echo '```'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: split-scalar-cpython
+          path: work/results/
+          if-no-files-found: warn

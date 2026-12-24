@@ -5,6 +5,7 @@ commit=e67114d12f1301e507ca75b86ab199cafaa92c41
 test_jobs="${TEST_JOBS:-$(nproc)}"
 variants="${BUILD_VARIANTS:-main candidate}"
 enable_pgo="${CPYTHON_PGO:-0}"
+enable_lto="${CPYTHON_LTO:-$enable_pgo}"
 run_tests="${CPYTHON_RUN_TESTS:-1}"
 
 mkdir -p work/results
@@ -22,6 +23,7 @@ cd work
     echo "cc=${CC:-gcc}"
     "${CC:-gcc}" --version | head -n 1 || true
     echo "enable_pgo=$enable_pgo"
+    echo "enable_lto=$enable_lto"
     echo "extra_cflags=${EXTRA_CFLAGS:-}"
     echo "variants=$variants"
 } | tee results/environment.txt
@@ -37,13 +39,16 @@ git -C cpython checkout --detach FETCH_HEAD
 test "$(git -C cpython rev-parse HEAD)" = "$commit"
 
 # Verify each patch applies cleanly on its own before building variants.
-for patch in cpython-import.patch cpython-json.patch; do
-    git -C cpython apply --check "../../deliverables/$patch"
+for patch in deliverables/cpython-import.patch deliverables/cpython-json.patch experiments/cpython-json-split-scalar/split-scalar.patch; do
+    git -C cpython apply --check "../../$patch"
 done
 
 configure_args=(--without-ensurepip)
 if [[ "$enable_pgo" == 1 ]]; then
-    configure_args+=(--enable-optimizations --with-lto)
+    configure_args+=(--enable-optimizations)
+fi
+if [[ "$enable_lto" == 1 ]]; then
+    configure_args+=(--with-lto)
 fi
 if [[ -n "${EXTRA_CFLAGS:-}" ]]; then
     configure_args+=("CFLAGS=$EXTRA_CFLAGS")
@@ -69,8 +74,13 @@ for name in $variants; do
             git -C cpython worktree add --detach "../$source_dir" HEAD
             git -C "$source_dir" apply ../../deliverables/cpython-json.patch
             ;;
+        split-scalar)
+            source_dir=cpython-split-scalar
+            git -C cpython worktree add --detach "../$source_dir" HEAD
+            git -C "$source_dir" apply ../../experiments/cpython-json-split-scalar/split-scalar.patch
+            ;;
         *)
-            echo "unknown variant: $name (expected main, candidate, import-only, json-only)" >&2
+            echo "unknown variant: $name (expected main, candidate, import-only, json-only, split-scalar)" >&2
             exit 1
             ;;
     esac
@@ -92,7 +102,8 @@ for name in $variants; do
         fi
         # Separate vectorization diagnostics from the timed binary build.
         if [[ "${CAPTURE_VEC_REPORT:-0}" == 1 ]]; then
-            "${CC:-gcc}" -c -O3 -fopt-info-vec-optimized -fopt-info-vec-missed \
+            # shellcheck disable=SC2086
+            "${CC:-gcc}" -c -O3 ${EXTRA_CFLAGS:-} -fopt-info-vec-optimized -fopt-info-vec-missed \
                 -I. -IInclude -I"../../$source_dir/Include" -I"../../$source_dir/Include/internal" \
                 -DPy_BUILD_CORE_BUILTIN -fPIC \
                 "../../$source_dir/Modules/_json.c" -o /tmp/json-vec-check.o \
