@@ -1,0 +1,15 @@
+POSIX base and candidate produced identical stdout under default verbosity, -v and -vv.
+
+'source' ('SourceFileLoader', 'source.py')
+'compiled' ('SourcelessFileLoader', 'compiled.pyc')
+'namespace' ('namespace', ['namespace'])
+'regular' ('SourceFileLoader', '__init__.py')
+'missing' None
+'żółć' ('SourceFileLoader', 'żółć.py')
+'SOURCE' None
+'missing\x00name' None
+path-with-nul ('ValueError', 'stat: embedded null character in path')
+posix-join-with-nul 'root/file\x00name'
+
+Traces for the missing .py and .pyc probes, default/-v/-vv
+0	0	2
