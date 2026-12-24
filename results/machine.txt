@@ -1,0 +1,7 @@
+Linux 6.18.64 x86_64
+gcc (Debian 14.2.0-19) 14.2.0
+Architecture:                            x86_64
+CPU(s):                                  3
+Model name:                              INTEL(R) XEON(R) PLATINUM 8573C
+Hypervisor vendor:                       KVM
+200000 100000

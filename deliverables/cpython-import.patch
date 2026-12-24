@@ -1,0 +1,48 @@
+diff --git a/Lib/importlib/_bootstrap_external.py b/Lib/importlib/_bootstrap_external.py
+index cb7b32a..3acf00a 100644
+--- a/Lib/importlib/_bootstrap_external.py
++++ b/Lib/importlib/_bootstrap_external.py
+@@ -1392,13 +1392,17 @@ def find_spec(self, fullname, target=None):
+                 #  find a module in the next section.
+                 is_namespace = _path_isdir(base_path)
+         # Check for a file w/ a proper suffix exists.
++        build_missing_paths = _MS_WINDOWS or sys.flags.verbose >= 2
+         for suffix, loader_class in self._loaders:
++            in_cache = cache_module + suffix in cache
++            if not in_cache and not build_missing_paths:
++                continue
+             try:
+                 full_path = _path_join(self.path, tail_module + suffix)
+             except ValueError:
+                 return None
+             _bootstrap._verbose_message('trying {}', full_path, verbosity=2)
+-            if cache_module + suffix in cache:
++            if in_cache:
+                 if _path_isfile(full_path):
+                     return self._get_spec(loader_class, fullname, full_path,
+                                           None, target)
+diff --git a/Lib/test/test_cmd_line.py b/Lib/test/test_cmd_line.py
+index 80b1e27..a77eb11 100644
+--- a/Lib/test/test_cmd_line.py
++++ b/Lib/test/test_cmd_line.py
+@@ -157,6 +157,20 @@ def test_verbose(self):
+         rc, out, err = assert_python_ok('-vv')
+         self.assertNotIn(b'stack overflow', err)
+ 
++    def test_verbose_filefinder_missing_module(self):
++        code = '''
++import sys
++from importlib.machinery import FileFinder, SourceFileLoader
++
++finder = FileFinder(sys.argv[1], (SourceFileLoader, ['.py']))
++assert finder.find_spec('filefinder_missing_module') is None
++'''
++        with os_helper.temp_dir() as directory:
++            _, _, stderr = assert_python_ok('-vv', '-c', code, directory)
++        self.assertTrue(any(line.startswith(b'# trying ')
++                            and line.endswith(b'filefinder_missing_module.py')
++                            for line in stderr.splitlines()))
++
+     @unittest.skipIf(interpreter_requires_environment(),
+                      'Cannot run -E tests when PYTHON env vars are required.')
+     def test_xoptions(self):

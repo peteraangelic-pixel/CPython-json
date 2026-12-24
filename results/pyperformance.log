@@ -1,0 +1,35 @@
+.......
+WARNING: the benchmark result may be unstable
+* the standard deviation (4.64 us) is 16% of the mean (29.6 us)
+* the maximum (47.8 us) is 61% greater than the mean (29.6 us)
+
+Try to rerun the benchmark with more runs, values and/or loops.
+Run 'python -m pyperf system tune' command to reduce the system jitter.
+Use pyperf stats, pyperf dump and pyperf hist to analyze results.
+Use --quiet option to hide these warnings.
+
+json_loads: Mean +- std dev: 29.6 us +- 4.6 us
+Benchmark hidden because not significant (1): json_loads
+.......
+WARNING: the benchmark result may be unstable
+* the standard deviation (2.61 ms) is 15% of the mean (17.7 ms)
+* the maximum (28.6 ms) is 61% greater than the mean (17.7 ms)
+
+Try to rerun the benchmark with more runs, values and/or loops.
+Run 'python -m pyperf system tune' command to reduce the system jitter.
+Use pyperf stats, pyperf dump and pyperf hist to analyze results.
+Use --quiet option to hide these warnings.
+
+python_startup: Mean +- std dev: 17.7 ms +- 2.6 ms
+Benchmark hidden because not significant (1): python_startup
+.......
+WARNING: the benchmark result may be unstable
+* Not enough samples to get a stable result (95% certainly of less than 1% variation)
+
+Try to rerun the benchmark with more runs, values and/or loops.
+Run 'python -m pyperf system tune' command to reduce the system jitter.
+Use pyperf stats, pyperf dump and pyperf hist to analyze results.
+Use --quiet option to hide these warnings.
+
+stdlib_startup: Mean +- std dev: 278 ms +- 16 ms
+Benchmark hidden because not significant (1): stdlib_startup

@@ -1,0 +1,17 @@
+11144 JSON value and error comparisons passed
+Using random seed: 3222058662
+0:00:00 load avg: 2.81 mem:   23.4 MiB Run 5 tests in parallel using 2 worker processes
+0:00:06 load avg: 2.77 mem:   71.8 MiB [1/5] test_json passed
+0:00:07 load avg: 2.77 mem:   33.6 MiB [2/5] test_importlib passed
+0:00:07 load avg: 2.77 mem:   32.6 MiB [3/5] test_pkgutil passed
+0:00:08 load avg: 2.77 mem:   33.8 MiB [4/5] test_runpy passed
+0:00:13 load avg: 2.62 mem:   23.5 MiB [5/5] test_cmd_line passed
+
+== Tests result: SUCCESS ==
+
+All 5 tests OK.
+
+Total duration: 13.8 sec
+Total tests: run=1,654 skipped=35
+Total test files: run=5/5
+Result: SUCCESS

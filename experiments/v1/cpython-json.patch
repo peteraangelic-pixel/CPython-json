@@ -1,0 +1,64 @@
+diff --git a/Lib/test/test_json/test_scanstring.py b/Lib/test/test_json/test_scanstring.py
+index a52b01c..e0f4c78 100644
+--- a/Lib/test/test_json/test_scanstring.py
++++ b/Lib/test/test_json/test_scanstring.py
+@@ -149,6 +149,23 @@ def test_overflow(self):
+         with self.assertRaises(OverflowError):
+             self.json.decoder.scanstring("xxx", sys.maxsize+1)
+ 
++    def test_long_string_boundaries(self):
++        scanstring = self.json.decoder.scanstring
++        for width in range(7, 42):
++            for char in 'aé':
++                with self.subTest(width=width, char=char):
++                    prefix = char * width
++                    for escaped, decoded in ((r'\"', '"'), (r'\\', '\\'),
++                                              (r'\u00e9', 'é'), ('', '')):
++                        document = '"' + prefix + escaped + 'tail"'
++                        self.assertEqual(scanstring(document, 1, True),
++                                         (prefix + decoded + 'tail', len(document)))
++                    document = '"' + prefix + '\x1ftail"'
++                    with self.assertRaises(self.JSONDecodeError):
++                        scanstring(document, 1, True)
++                    self.assertEqual(scanstring(document, 1, False),
++                                     (prefix + '\x1ftail', len(document)))
++
+ 
+ class TestPyScanstring(TestScanstring, PyTest): pass
+ class TestCScanstring(TestScanstring, CTest): pass
+diff --git a/Modules/_json.c b/Modules/_json.c
+index 0e3479d..5ec35c4 100644
+--- a/Modules/_json.c
++++ b/Modules/_json.c
+@@ -502,7 +502,30 @@ scanstring_unicode(PyObject *pystr, Py_ssize_t end, int strict, Py_ssize_t *next
+         {
+             // Use tight scope variable to help register allocation.
+             Py_UCS4 d = 0;
+-            for (next = end; next < len; next++) {
++            next = end;
++            if (kind == PyUnicode_1BYTE_KIND && len - next >= 32) {
++                const Py_UCS1 *bytes = buf;
++                const uint64_t ones = UINT64_C(0x0101010101010101);
++                const uint64_t high = UINT64_C(0x8080808080808080);
++                /* Skip words without quotes, backslashes or control bytes.
++                   The scalar loop handles the first flagged word and reports
++                   errors at the original character index. */
++                while (len - next >= 8) {
++                    uint64_t word;
++                    memcpy(&word, bytes + next, sizeof(word));
++                    uint64_t quote = word ^ UINT64_C(0x2222222222222222);
++                    uint64_t slash = word ^ UINT64_C(0x5c5c5c5c5c5c5c5c);
++                    uint64_t control = word & UINT64_C(0xe0e0e0e0e0e0e0e0);
++                    uint64_t special = ((quote - ones) & ~quote) |
++                                       ((slash - ones) & ~slash) |
++                                       ((control - ones) & ~control);
++                    if (special & high) {
++                        break;
++                    }
++                    next += 8;
++                }
++            }
++            for (; next < len; next++) {
+                 d = PyUnicode_READ(kind, buf, next);
+                 if (d == '"' || d == '\\') {
+                     break;

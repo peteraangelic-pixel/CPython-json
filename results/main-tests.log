@@ -1,0 +1,16 @@
+Using random seed: 3711675305
+0:00:00 load avg: 2.93 mem:   23.3 MiB Run 5 tests in parallel using 2 worker processes
+0:00:09 load avg: 3.09 mem:   65.8 MiB [1/5] test_json passed
+0:00:09 load avg: 3.25 mem:   65.3 MiB [2/5] test_pkgutil passed
+0:00:12 load avg: 3.25 mem:   65.5 MiB [3/5] test_runpy passed
+0:00:17 load avg: 3.23 mem:   33.9 MiB [4/5] test_importlib passed
+0:00:30 load avg: 3.24 mem:   23.4 MiB [5/5] test_cmd_line passed
+
+== Tests result: SUCCESS ==
+
+All 5 tests OK.
+
+Total duration: 30.1 sec
+Total tests: run=1,651 skipped=35
+Total test files: run=5/5
+Result: SUCCESS
