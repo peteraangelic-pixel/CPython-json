@@ -1,0 +1,8 @@
+one              -3.56% time saved, IQR 13.57 pp, 6/12 wins
+two             +32.81% time saved, IQR 6.30 pp, 12/12 wins
+four             +5.05% time saved, IQR 11.75 pp, 9/12 wins
+grouped          -4.45% time saved, IQR 7.53 pp, 3/12 wins
+richards         +6.44% time saved, IQR 12.01 pp, 7/12 wins
+richards_super   +3.10% time saved, IQR 7.86 pp, 8/12 wins
+comprehensions   +0.76% time saved, IQR 9.90 pp, 7/12 wins
+deltablue        -7.72% time saved, IQR 7.42 pp, 0/12 wins

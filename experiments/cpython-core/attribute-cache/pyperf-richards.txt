@@ -1,0 +1,1 @@
+Mean +- std dev: [pyperf-richards-main] 64.0 ms +- 5.9 ms -> [pyperf-richards-attr-pic] 60.6 ms +- 3.7 ms: 1.06x faster

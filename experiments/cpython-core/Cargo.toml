@@ -10,3 +10,7 @@ rayon = "1.12"
 [[bin]]
 name = "report"
 path = "report.rs"
+
+[[bin]]
+name = "bench-attributes"
+path = "attribute-cache/bench.rs"

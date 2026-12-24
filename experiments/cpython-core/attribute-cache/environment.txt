@@ -1,0 +1,18 @@
+Architecture:                            x86_64
+Model name:                              INTEL(R) XEON(R) PLATINUM 8573C
+runner_cpu=1
+rounds=12
+main
+Python 3.16.0a3+dev (heads/main:e67114d, Dec 24 2026, 01:55:09) [GCC 14.2.0]
+'--without-ensurepip'
+-fno-omit-frame-pointer -mno-omit-leaf-frame-pointer  -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O3 -Wall
+eval_symbol_size_hex=000000000000de2c
+attr-pic
+Python 3.16.0a3+dev (heads/main-dirty:e67114d, Dec 24 2026, 12:49:19) [GCC 14.2.0]
+'--without-ensurepip'
+-fno-omit-frame-pointer -mno-omit-leaf-frame-pointer  -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O3 -Wall
+eval_symbol_size_hex=000000000000df33
+e67114d12f1301e507ca75b86ab199cafaa92c41
+ddb748a44d766dac28b2b1fa570c64503bbec82c
+726183e030a9e6f6bc6011854960297986dc9684
+d04be7c14e7e4a6ba5145f2229fb6876209272754744faf810ed5165d0b51c87  attribute-cache/two-types.patch

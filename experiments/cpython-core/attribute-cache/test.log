@@ -1,0 +1,17 @@
+Using random seed: 3986829617
+0:00:00 load avg: 1.69 mem:   20.7 MiB Run 6 tests in parallel using 2 worker processes
+0:00:00 load avg: 1.69 mem:   30.2 MiB [1/6] test_opcache passed
+0:00:01 load avg: 1.69 mem:   29.5 MiB [2/6] test_class passed
+0:00:01 load avg: 1.69 mem:   28.6 MiB [3/6] test_sys_settrace passed
+0:00:01 load avg: 1.69 mem:   28.7 MiB [4/6] test_monitoring passed
+0:00:02 load avg: 1.69 mem:   48.2 MiB [5/6] test_dis passed
+0:00:02 load avg: 1.69 mem:   20.8 MiB [6/6] test_descr passed
+
+== Tests result: SUCCESS ==
+
+All 6 tests OK.
+
+Total duration: 2.4 sec
+Total tests: run=1,003 skipped=5
+Total test files: run=6/6
+Result: SUCCESS

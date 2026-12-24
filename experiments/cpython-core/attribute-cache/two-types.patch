@@ -1,0 +1,163 @@
+diff --git a/Include/internal/pycore_code.h b/Include/internal/pycore_code.h
+index aeb2ad0..b7153f5 100644
+--- a/Include/internal/pycore_code.h
++++ b/Include/internal/pycore_code.h
+@@ -105,6 +105,13 @@ typedef struct {
+     uint16_t index;
+ } _PyAttrCache;
+ 
++typedef struct {
++    _Py_BackoffCounter counter;
++    uint16_t first_version[2];
++    uint16_t second_version[2];
++    uint16_t offset;
++} _PyAttrTwoTypesCache;
++
+ typedef struct {
+     _Py_BackoffCounter counter;
+     uint16_t type_version[2];
+@@ -116,7 +123,7 @@ typedef struct {
+ } _PyLoadMethodCache;
+ 
+ 
+-// MUST be the max(_PyAttrCache, _PyLoadMethodCache)
++// Largest of the LOAD_ATTR cache layouts.
+ #define INLINE_CACHE_ENTRIES_LOAD_ATTR CACHE_ENTRIES(_PyLoadMethodCache)
+ 
+ #define INLINE_CACHE_ENTRIES_STORE_ATTR CACHE_ENTRIES(_PyAttrCache)
+diff --git a/Lib/test/test_opcache.py b/Lib/test/test_opcache.py
+index 08a6ef0..3480ca3 100644
+--- a/Lib/test/test_opcache.py
++++ b/Lib/test/test_opcache.py
+@@ -65,6 +65,67 @@ def f(self):
+ 
+ 
+ class TestLoadAttrCache(unittest.TestCase):
++    @requires_specialization
++    @unittest.skipIf(Py_GIL_DISABLED, "Two-type cache requires the GIL")
++    def test_load_attr_instance_value_two_types(self):
++        class A:
++            pass
++
++        class B:
++            pass
++
++        a = A()
++        a.x = 1
++        b = B()
++        b.x = 2
++
++        def read(obj):
++            return obj.x
++
++        for _ in range(256):
++            self.assertEqual(read(a), 1)
++            self.assertEqual(read(b), 2)
++        self.assertIn(
++            "LOAD_ATTR_INSTANCE_VALUE_TWO_TYPES",
++            {instr.opname for instr in dis.get_instructions(read, adaptive=True)},
++        )
++
++        # A data descriptor invalidates one of the cached type versions.
++        B.x = property(lambda self: 3)
++        self.assertEqual(read(b), 3)
++        self.assertEqual(read(a), 1)
++        del B.x
++        self.assertEqual(read(b), 2)
++        del b.x
++        with self.assertRaises(AttributeError):
++            read(b)
++        self.assertEqual(read(a), 1)
++
++    @requires_specialization
++    def test_load_attr_instance_values_with_different_offsets(self):
++        class A:
++            pass
++
++        class B:
++            pass
++
++        a = A()
++        a.x = 1
++        b = B()
++        b.y = 3
++        b.x = 2
++
++        def read(obj):
++            return obj.x
++
++        for _ in range(256):
++            self.assertEqual(read(a), 1)
++            self.assertEqual(read(b), 2)
++        self.assertNotIn(
++            "LOAD_ATTR_INSTANCE_VALUE_TWO_TYPES",
++            {instr.opname for instr in dis.get_instructions(read, adaptive=True)},
++        )
++
+     @requires_specialization
+     def test_load_attr_replaced_dict_specializes(self):
+         class C:
+diff --git a/Python/bytecodes.c b/Python/bytecodes.c
+index d3d8405..2f0ee00 100644
+--- a/Python/bytecodes.c
++++ b/Python/bytecodes.c
+@@ -2791,6 +2791,7 @@ dummy_func(
+ 
+         family(LOAD_ATTR, INLINE_CACHE_ENTRIES_LOAD_ATTR) = {
+             LOAD_ATTR_INSTANCE_VALUE,
++            LOAD_ATTR_INSTANCE_VALUE_TWO_TYPES,
+             LOAD_ATTR_MODULE,
+             LOAD_ATTR_WITH_HINT,
+             LOAD_ATTR_SLOT,
+@@ -2895,6 +2896,22 @@ dummy_func(
+             unused/5 +
+             _PUSH_NULL_CONDITIONAL;
+ 
++        tier1 op(_GUARD_TWO_TYPE_VERSIONS, (first_version/2, second_version/2, owner -- owner)) {
++            PyTypeObject *tp = Py_TYPE(PyStackRef_AsPyObjectBorrow(owner));
++            uint32_t version = FT_ATOMIC_LOAD_UINT_RELAXED(tp->tp_version_tag);
++            assert(first_version != 0 && second_version != 0);
++            EXIT_IF(version != first_version && version != second_version);
++        }
++
++        macro(LOAD_ATTR_INSTANCE_VALUE_TWO_TYPES) =
++            unused/1 +
++            _GUARD_TWO_TYPE_VERSIONS +
++            _CHECK_MANAGED_OBJECT_HAS_VALUES +
++            _LOAD_ATTR_INSTANCE_VALUE +
++            POP_TOP +
++            unused/3 +
++            _PUSH_NULL_CONDITIONAL;
++
+         op(_LOAD_ATTR_MODULE, (dict_version/2, index/1, owner -- attr, o)) {
+             PyObject *owner_o = PyStackRef_AsPyObjectBorrow(owner);
+             EXIT_IF(!PyModule_CheckExact(owner_o));
+diff --git a/Python/specialize.c b/Python/specialize.c
+index f8abcc5..44bf819 100644
+--- a/Python/specialize.c
++++ b/Python/specialize.c
+@@ -655,6 +655,24 @@ specialize_dict_access_inline(
+         SPECIALIZATION_FAIL(base_op, SPEC_FAIL_OUT_OF_RANGE);
+         return 0;
+     }
++#ifndef Py_GIL_DISABLED
++    // Both versions must have independently passed the checks above for
++    // the same inline attribute offset. Keep the one-type opcode unchanged.
++    if (values_op == LOAD_ATTR_INSTANCE_VALUE &&
++        instr->op.code == LOAD_ATTR_INSTANCE_VALUE &&
++        cache->index == offset)
++    {
++        uint32_t previous_version = read_u32(cache->version);
++        if (previous_version != tp_version) {
++            _PyAttrTwoTypesCache *two_types = (_PyAttrTwoTypesCache *)(instr + 1);
++            assert(previous_version != 0 && tp_version != 0);
++            write_u32(two_types->second_version, tp_version);
++            two_types->offset = (uint16_t)offset;
++            specialize(instr, LOAD_ATTR_INSTANCE_VALUE_TWO_TYPES);
++            return 1;
++        }
++    }
++#endif
+     cache->index = (uint16_t)offset;
+     write_u32(cache->version, tp_version);
+     specialize(instr, values_op);

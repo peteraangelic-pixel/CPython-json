@@ -32,7 +32,7 @@ W Richards metoda `isTaskHoldingOrWaiting` została wywołana z `schedule` 106 6
 | Pętla interpretera | `_PyEval_EvalFrameDefault` w obciążeniach pyperformance miała około 36–80% próbek. Symbol obejmuje też funkcje rozwinięte przez kompilator. Przypisanie kosztu konkretnym instrukcjom wymaga szczegółowszego profilowania. |
 
 [Profile bazowe](../experiments/cpython-core/symbols.txt) · [Profile dodatkowe](../experiments/cpython-core/extra.txt) · [Instrukcje po rozgrzaniu](../experiments/cpython-core/sites.txt)
-[Liczniki trafień i chybień LOAD_ATTR z osobnej kompilacji CPythona](../experiments/cpython-core/pystats/README.md)
+[Liczniki trafień i chybień LOAD_ATTR z osobnej kompilacji CPythona](../experiments/cpython-core/pystats/README.md) · [Prototyp pamięci podręcznej dla dwóch typów i pomiary](../experiments/cpython-core/attribute-cache/README.md)
 
 ## Kolejność eksperymentów
 
