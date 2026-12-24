@@ -6,9 +6,6 @@ on:
         description: Compare SWAR and split-scalar with the stock scanner under PGO
         type: boolean
         default: false
-  push:
-    branches: [codex/scanner-three-way]
-    paths: ['.github/workflows/scanner-pgo.yml']
 permissions:
   contents: read
 jobs:
@@ -41,7 +38,7 @@ jobs:
         env:
           CC: gcc
           LAB_ROUNDS: '12'
-          SCANNER_PATCH_CATALOG: ${{ (inputs.patch || github.event_name == 'push') && 'work/simdjson/jsonexamples/citm_catalog.json' || '' }}
+          SCANNER_PATCH_CATALOG: ${{ inputs.patch && 'work/simdjson/jsonexamples/citm_catalog.json' || '' }}
         run: |
           cargo build --release --locked
           bash experiments/json-scanner-pgo/run.sh work/build/main \
