@@ -1,0 +1,18 @@
+name: CPython correctness
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['deliverables/*.patch', 'scripts/build-cpython.sh', '.github/workflows/cpython.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: nproc && lscpu
+      - run: bash scripts/build-cpython.sh
