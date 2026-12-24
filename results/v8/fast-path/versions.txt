@@ -1,0 +1,19 @@
+/workspace/scratch/v8-version-followup/versions.json
+v8_parse_ascii_text -24.54% time saved (IQR 15.09 pp), 0/12 wins candidate=44.489 us main=35.528 us
+v8_parse_escaped_text -7.87% time saved (IQR 14.43 pp), 4/12 wins candidate=132.950 us main=127.675 us
+v8_parse_latin1_text -31.28% time saved (IQR 13.52 pp), 1/12 wins candidate=55.156 us main=42.767 us
+v8_parse_mixed_lengths -7.08% time saved (IQR 15.66 pp), 1/12 wins candidate=285.468 us main=246.306 us
+v8_parse_numbers -2.29% time saved (IQR 13.95 pp), 4/12 wins candidate=225.270 us main=223.801 us
+v8_parse_short_fields +12.98% time saved (IQR 10.48 pp), 12/12 wins candidate=398.942 us main=444.093 us
+v8_parse_small -9.21% time saved (IQR 16.18 pp), 3/12 wins candidate=0.577 us main=0.524 us
+v8_parse_twitter -3.81% time saved (IQR 6.31 pp), 2/12 wins candidate=1.925 ms main=1.844 ms
+v8_parse_wide_text -96.22% time saved (IQR 19.72 pp), 0/12 wins candidate=151.298 us main=75.944 us
+v8_stringify_ascii_text +77.90% time saved (IQR 2.72 pp), 12/12 wins candidate=20.440 us main=95.979 us
+v8_stringify_escaped_text +23.05% time saved (IQR 7.48 pp), 12/12 wins candidate=121.575 us main=158.468 us
+v8_stringify_latin1_text +78.69% time saved (IQR 1.84 pp), 12/12 wins candidate=23.053 us main=108.507 us
+v8_stringify_mixed_lengths +74.93% time saved (IQR 3.99 pp), 12/12 wins candidate=108.777 us main=453.499 us
+v8_stringify_numbers +67.91% time saved (IQR 1.90 pp), 12/12 wins candidate=214.505 us main=662.425 us
+v8_stringify_short_fields +37.70% time saved (IQR 4.37 pp), 12/12 wins candidate=180.758 us main=293.974 us
+v8_stringify_small +57.11% time saved (IQR 5.12 pp), 12/12 wins candidate=0.189 us main=0.438 us
+v8_stringify_twitter +77.34% time saved (IQR 1.01 pp), 12/12 wins candidate=669.402 us main=2.913 ms
+v8_stringify_wide_text +74.30% time saved (IQR 4.75 pp), 12/12 wins candidate=140.410 us main=541.997 us

@@ -1,0 +1,3 @@
+# Pierwszy pomiar V8 i porównanie NDJSON
+
+Drugi agent wykonał pomiary na AMD EPYC 9V45. Dwie rundy V8 używały Node.js 24.24.0 z V8 13.6. Dla `wide_text` mediana wyniosła 22,634 µs w `JSON.parse` i 284,194 µs w `JSON.stringify`. Iloraz 12,56 opisuje dwie różne operacje, każdą na tym samym dokumencie lub obiekcie utworzonym z tego dokumentu. Pomiar serializacji pomija przygotowanie obiektu. Metadane V8 i dwie próbki na operację znajdują się w `v8.json`. Plik `environment.txt` zawiera ustawienia etapu NDJSON, który wykonał 12 rund. [Przebieg Actions](https://github.com/peteraangelic-pixel/CPython-json/actions/runs/51524183047) · [Kod uruchomiony w Actions](https://github.com/peteraangelic-pixel/CPython-json/tree/f82499e509d92c1b8b28b459378d26683c157f00)

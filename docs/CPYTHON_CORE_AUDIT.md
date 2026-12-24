@@ -50,6 +50,7 @@ Zyski 10–30% dla wybranej operacji i 5–10% dla wybranego obciążenia są ce
 - [JSON i GCC. Kontrolowane eksperymenty, skrypty, flagi, raporty wektoryzacji i pomiary](https://github.com/peteraangelic-pixel/CPython-json/blob/7a4eaad70656803dcf052e5972f09765837f362f/docs/SCANNER_COMPILERS.md)
 - [Importy. Weryfikacja poprawki z PGO i LTO](https://github.com/peteraangelic-pixel/CPython-json/tree/7a4eaad70656803dcf052e5972f09765837f362f/results/actions/51522950779)
 - [Weryfikacja najnowszego eksperymentu JSON z gałęzi arena, dane i kod maszynowy](../results/actions/51539136585/README.md)
+- [V8. Pierwotny pomiar i sprawdzenie szybkiej ścieżki w nowszym silniku](../results/v8/fast-path/README.md)
 - [Dodatkowe porównanie PGO i LTO oraz pierwszy pomiar V8 w Actions](https://github.com/peteraangelic-pixel/CPython-json/blob/a1b0673/REVIEW.md)
 - [V8 i NDJSON. Plan, kod i wyniki wcześniejszych eksperymentów](https://github.com/peteraangelic-pixel/CPython-json/tree/f82499e)
 - [JSON, importy i NDJSON. Pierwsze łatki, wyniki i recenzja](../REVIEW.md)

@@ -1,0 +1,12 @@
+Architecture:                            x86_64
+Model name:                              INTEL(R) XEON(R) PLATINUM 8573C
+runner_cpu=1
+LAB_ROUNDS=12
+RAYON_NUM_THREADS=1
+7a4eaad70656803dcf052e5972f09765837f362f
+33a44002e9325102d5c6b62ded489d780fa5de598991538bc3c83187718ce48f  nodes/24.24.0/bin/node
+6ed25b3b5f44fc7cc4802bd4e71535b0a55a0b693f4d60c7f134b0ee06042a33  nodes/26.15.1/bin/node
+Node 24.24.0:   --json-stringify-fast-path (Enable JSON.stringify fast-path)
+        type: bool  default: --no-json-stringify-fast-path
+Node 26.15.1:   --json-stringify-fast-path (Enable JSON.stringify fast-path)
+        type: bool  default: --json-stringify-fast-path

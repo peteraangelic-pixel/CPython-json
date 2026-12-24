@@ -1,0 +1,11 @@
+/workspace/scratch/v8-version-followup/fastpath.json
+v8_parse_wide_text +6.68% time saved (IQR 11.47 pp), 8/12 wins candidate=144.303 us main=151.927 us
+v8_stringify_ascii_text +62.29% time saved (IQR 4.07 pp), 12/12 wins candidate=21.331 us main=55.590 us
+v8_stringify_escaped_text -12.64% time saved (IQR 15.36 pp), 3/12 wins candidate=120.517 us main=108.493 us
+v8_stringify_latin1_text +65.35% time saved (IQR 4.77 pp), 12/12 wins candidate=22.584 us main=67.017 us
+v8_stringify_mixed_lengths +59.80% time saved (IQR 4.97 pp), 12/12 wins candidate=111.576 us main=288.481 us
+v8_stringify_numbers +51.72% time saved (IQR 5.23 pp), 12/12 wins candidate=204.948 us main=412.652 us
+v8_stringify_short_fields +42.65% time saved (IQR 4.22 pp), 12/12 wins candidate=168.821 us main=301.677 us
+v8_stringify_small +45.98% time saved (IQR 7.11 pp), 12/12 wins candidate=0.194 us main=0.367 us
+v8_stringify_twitter +40.30% time saved (IQR 8.98 pp), 12/12 wins candidate=687.722 us main=1.159 ms
+v8_stringify_wide_text +13.77% time saved (IQR 8.94 pp), 12/12 wins candidate=138.976 us main=160.064 us

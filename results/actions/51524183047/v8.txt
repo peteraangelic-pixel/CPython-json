@@ -1,0 +1,19 @@
+work/results/v8.json
+v8_parse_ascii_text 15.694 us
+v8_parse_escaped_text 37.251 us
+v8_parse_latin1_text 17.262 us
+v8_parse_mixed_lengths 113.192 us
+v8_parse_numbers 97.030 us
+v8_parse_short_fields 235.292 us
+v8_parse_small 0.221 us
+v8_parse_twitter 742.128 us
+v8_parse_wide_text 22.634 us
+v8_stringify_ascii_text 34.180 us
+v8_stringify_escaped_text 49.370 us
+v8_stringify_latin1_text 39.202 us
+v8_stringify_mixed_lengths 249.052 us
+v8_stringify_numbers 280.579 us
+v8_stringify_short_fields 144.854 us
+v8_stringify_small 1.567 us
+v8_stringify_twitter 1.679 ms
+v8_stringify_wide_text 284.194 us
