@@ -89,7 +89,8 @@ jobs:
               "$src/Modules/_json.c" -o "$obj" 2> "$vec"
             # shellcheck disable=SC2086
             $ldshared "$obj" $extra -o "$so"
-            objdump -d "$so" > "$dis" 2>/dev/null || true
+            objdump -d --disassemble=scanstring_unicode "$so" > "$dis" 2>/dev/null || true
+            objdump -d "$so" > "${dis}.all" 2>/dev/null || true
           }
 
           for v in main json-only split-scalar; do
@@ -159,16 +160,20 @@ jobs:
               dis="work/results/dis-${v}-${mode}.txt"
               vec="work/results/vec-${v}-${mode}.txt"
               cnt=0
+              cnt_all=0
               if [[ -f "$dis" ]]; then
                 cnt=$(grep -cE '\b[yz]mm[0-9]+' "$dis" || true)
+              fi
+              if [[ -f "${dis}.all" ]]; then
+                cnt_all=$(grep -cE '\b[yz]mm[0-9]+' "${dis}.all" || true)
               fi
               opt=""
               miss=""
               if [[ -f "$vec" ]]; then
-                opt=$(grep -i 'optimized: loop vectorized' "$vec" | sed 's|.*/Modules/_json.c:||' | paste -sd ',' - || true)
-                miss=$(grep -i 'unsupported control flow' "$vec" | sed 's|.*/Modules/_json.c:||' | paste -sd ',' - || true)
+                opt=$(grep -i 'optimized: loop vectorized' "$vec" | sed 's|.*/Modules/_json.c:||' | awk -F: '$1>=465 && $1<=575' | paste -sd ',' - || true)
+                miss=$(grep -i 'unsupported control flow' "$vec" | sed 's|.*/Modules/_json.c:||' | awk -F: '$1>=465 && $1<=575' | paste -sd ',' - || true)
               fi
-              line+="${v}:ymm=${cnt} opt=[${opt:-none}] miss=[${miss:-none}] | "
+              line+="${v}:fn=${cnt}/all=${cnt_all} opt=[${opt:-none}] miss=[${miss:-none}] | "
             done
             echo "::notice title=vec_${mode}::${line}"
           done
