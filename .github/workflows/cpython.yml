@@ -56,6 +56,61 @@ jobs:
             fi
           done
         shell: bash
+      - name: Publish summary and annotations
+        if: always()
+        shell: bash
+        run: |
+          lab=target/release/cpython-json-lab
+          {
+            echo "## CPython Lab Summary"
+            if [[ -f work/results/environment.txt ]]; then
+              echo '```'
+              cat work/results/environment.txt
+              echo '```'
+            fi
+            for f in work/results/vec-*.txt; do
+              [[ -f "$f" ]] || continue
+              echo "### $f (vectorized loops)"
+              echo '```'
+              grep -i "vectorized" "$f" | head -n 30 || echo "(none)"
+              echo '```'
+            done
+            for f in work/results/check-*.txt; do
+              [[ -f "$f" ]] || continue
+              echo "- **$f**: $(cat "$f")"
+            done
+            if [[ -x "$lab" ]]; then
+              for f in work/results/cpython-*.json work/results/paired-*.json; do
+                [[ -f "$f" ]] || continue
+                echo "### $f"
+                echo '```'
+                "$lab" report "$f"
+                echo '```'
+              done
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ -f work/results/environment.txt ]]; then
+            env_line=$(grep -E '^(PRETTY_NAME|cc=|enable_pgo=|variants=|Python )' work/results/environment.txt | tr '\n' ' ' | sed 's/  */ /g')
+            cpu_line=$(lscpu | grep -E '^Model name:' | head -n 1 | tr -s ' ')
+            echo "::notice title=environment::$env_line | $cpu_line"
+          fi
+          for f in work/results/vec-*.txt; do
+            [[ -f "$f" ]] || continue
+            vec_hits=$(grep -i "optimized: loop vectorized" "$f" | sed 's|.*/Modules/_json.c:||' | head -n 12 | paste -sd '|' -)
+            echo "::notice title=$(basename "$f")::${vec_hits:-no_vectorized_loops}"
+          done
+          for f in work/results/check-*.txt; do
+            [[ -f "$f" ]] || continue
+            echo "::notice title=$(basename "$f")::$(tr '\n' ' ' < "$f")"
+          done
+          if [[ -x "$lab" ]]; then
+            for f in work/results/cpython-*.json work/results/paired-*.json; do
+              [[ -f "$f" ]] || continue
+              summary=$("$lab" report "$f" | tail -n +2 | paste -sd '|' -)
+              echo "::notice title=$(basename "$f")::$summary"
+            done
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
