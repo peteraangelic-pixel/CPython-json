@@ -15,17 +15,25 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          gcc --version | head -n 1
-          lscpu | grep -E '^(Model name|Architecture|CPU\(s\)):'
+          mkdir -p work
+          {
+            gcc --version | head -n 1
+            lscpu | grep -E '^(Model name|Architecture|CPU\(s\)):'
+          } | tee work/env.txt
           OUT_DIR="$PWD/work/gcc15" CC=gcc bash experiments/gcc-pgo-repro/run.sh | tee work/gcc15.log
           if command -v gcc-14 >/dev/null 2>&1; then
             OUT_DIR="$PWD/work/gcc14" CC=gcc-14 bash experiments/gcc-pgo-repro/run.sh | tee work/gcc14.log
+          else
+            echo "gcc-14 not installed" | tee work/gcc14.log
           fi
         shell: bash
       - name: Publish annotations
         if: always()
         shell: bash
         run: |
+          if [[ -f work/env.txt ]]; then
+            echo "::notice title=env::$(paste -sd '|' work/env.txt)"
+          fi
           for tag in gcc15 gcc14; do
             out="$PWD/work/$tag"
             [[ -d "$out" ]] || continue
@@ -39,6 +47,15 @@ jobs:
               cnts=$(awk '/ymm\/zmm counts/{flag=1; print; next} /^---/{flag=0} flag{print}' "work/${tag}.log" | tr '\n' '|' | sed 's/  */ /g')
               echo "::notice title=${tag}_simd::${cnts:-none}"
             fi
+            vec_all=""
+            for mode in plain pgo; do
+              if [[ -f "$out/vec_${mode}.txt" ]]; then
+                vec=$(grep -i 'optimized: loop vectorized' "$out/vec_${mode}.txt" | sed 's/^[^:]*://' | paste -sd ',' - || true)
+                miss=$(grep -i 'unsupported control flow' "$out/vec_${mode}.txt" | sed 's/^[^:]*://' | paste -sd ',' - || true)
+                vec_all+="${mode}:OPT=[${vec:-none}] MISS=[${miss:-none}] | "
+              fi
+            done
+            echo "::notice title=${tag}_vec::${vec_all}"
           done
           {
             echo "## GCC PGO reproducer"
