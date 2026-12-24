@@ -4,6 +4,10 @@ Eksperymenty z wydajnością CPythona i przetwarzania NDJSON. Repozytorium zawie
 
 [Recenzja i plan](REVIEW.md) · [Odtworzenie pomiarów](deliverables/REPRODUKCJA.md) · [Pierwszy raport](deliverables/RAPORT.md) · [GitHub Actions](https://github.com/peteraangelic-pixel/CPython-json/actions)
 
+## Audyt rdzenia CPythona
+
+[Wnioski i plan eksperymentów](docs/CPYTHON_CORE_AUDIT.md) · [Kod pomiarów, surowe profile i CSV](experiments/cpython-core/) · [Porównanie GCC 14 i 15 dla JSON](https://github.com/peteraangelic-pixel/CPython-json/blob/7a4eaad70656803dcf052e5972f09765837f362f/docs/SCANNER_COMPILERS.md)
+
 ## Co działa
 
 - Eksperymentalna ścieżka dekodowania długich napisów ASCII i Latin‑1 lokalnie skróciła czas o ok. 60%, a na drugim komputerze w Actions wydłużyła go o 3–5%. [Łatka do modułu JSON](deliverables/cpython-json.patch)

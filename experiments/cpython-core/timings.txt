@@ -1,0 +1,26 @@
+main: medians per item (ns), median paired ratio relative to one type, slower rounds
+attr     one       26.62  1.00x  0/36
+attr     two       38.86  1.50x 35/36
+attr     four      44.32  1.67x 35/36
+attr     blocked   33.06  1.22x 30/36
+method   one       41.57  1.00x  0/36
+method   two       52.89  1.32x 36/36
+method   four      58.22  1.40x 36/36
+method   blocked   47.98  1.19x 31/36
+control  one       22.50  1.00x  0/36
+control  two       21.39  0.99x 17/36
+control  four      21.38  0.95x 17/36
+control  blocked   21.65  0.97x 15/36
+release: medians per item (ns), median paired ratio relative to one type, slower rounds
+attr     one       30.17  1.00x  0/36
+attr     two       40.59  1.32x 34/36
+attr     four      45.13  1.50x 34/36
+attr     blocked   34.56  1.13x 27/36
+method   one       46.96  1.00x  0/36
+method   two       56.52  1.19x 35/36
+method   four      68.22  1.48x 36/36
+method   blocked   50.67  1.05x 24/36
+control  one       27.03  1.00x  0/36
+control  two       27.29  1.01x 20/36
+control  four      27.96  0.99x 18/36
+control  blocked   27.96  1.04x 21/36

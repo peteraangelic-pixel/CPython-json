@@ -1,0 +1,6 @@
+/target/
+/summarize
+/sample-executable.so
+/*.bin
+/executable-symbols.txt
+/extra-reproduced.txt

@@ -1,0 +1,104 @@
+comprehensions-1.bin — 444 samples in CPython executable
+ 41.9%  186 _PyEval_EvalFrameDefault
+  6.1%   27 _Py_dict_lookup
+  4.7%   21 _PyCallMethodDescriptorFast_StackRef
+  3.4%   15 _PyFrame_ClearExceptCode
+  3.2%   14 dict_get
+  2.5%   11 _PyObject_Malloc
+  2.3%   10 PyObject_Hash
+  2.3%   10 PyObject_RichCompareBool
+  1.8%    8 _PyObject_Free
+  1.8%    8 list_dealloc
+  1.6%    7 unicodekeys_lookup_unicode
+  1.4%    6 list_sort_impl
+comprehensions-2.bin — 441 samples in CPython executable
+ 43.1%  190 _PyEval_EvalFrameDefault
+  8.2%   36 _Py_dict_lookup
+  3.9%   17 _PyCallMethodDescriptorFast_StackRef
+  3.2%   14 dict_get
+  2.9%   13 _PyFrame_ClearExceptCode
+  2.9%   13 _PyObject_Malloc
+  2.7%   12 long_hash
+  2.7%   12 _PyObject_Free
+  1.8%    8 _PyObject_Realloc
+  1.8%    8 PyObject_Hash
+  1.8%    8 list_dealloc
+  1.6%    7 PyObject_RichCompareBool
+kwargs-1.bin — 417 samples in CPython executable
+ 18.2%   76 unicodekeys_lookup_unicode
+ 14.4%   60 insertdict
+  8.4%   35 _Py_dict_lookup
+  7.9%   33 _PyEvalFramePushAndInit
+  7.4%   31 build_indices_unicode
+  6.7%   28 _PyDict_Next
+  6.0%   25 find_empty_slot
+  5.5%   23 PyDict_Next
+  3.8%   16 PyDict_SetItem
+  2.9%   12 dictkeys_decref.part.0.constprop.0
+  2.4%   10 _PyObject_Free
+  2.4%   10 _PyStack_UnpackDict
+kwargs-2.bin — 418 samples in CPython executable
+ 14.4%   60 unicodekeys_lookup_unicode
+ 14.1%   59 insertdict
+  9.3%   39 _Py_dict_lookup
+  7.4%   31 PyDict_Next
+  7.4%   31 _PyEvalFramePushAndInit
+  6.2%   26 build_indices_unicode
+  5.5%   23 find_empty_slot
+  5.3%   22 _PyDict_Next
+  4.1%   17 dictkeys_decref.part.0.constprop.0
+  3.8%   16 _PyEval_EvalFrameDefault
+  3.6%   15 PyDict_SetItem
+  3.6%   15 _PyStack_UnpackDict
+nbody-1.bin — 421 samples in CPython executable
+ 76.0%  320 _PyEval_EvalFrameDefault
+  9.3%   39 PyFloat_FromDouble
+  5.2%   22 float_dealloc
+  2.4%   10 _PyFloat_ExactDealloc
+  2.1%    9 _Py_NewReference
+  1.7%    7 float_pow
+  1.4%    6 _PyNumber_PowerNoMod
+  0.7%    3 _Py_Dealloc
+  0.2%    1 (unmapped in executable)
+  0.2%    1 PyUnicode_New.part.0
+  0.2%    1 subtype_traverse
+  0.2%    1 tuple_dealloc
+nbody-2.bin — 415 samples in CPython executable
+ 74.5%  309 _PyEval_EvalFrameDefault
+  8.7%   36 PyFloat_FromDouble
+  5.3%   22 float_dealloc
+  2.9%   12 _PyFloat_ExactDealloc
+  2.7%   11 _PyNumber_PowerNoMod
+  2.2%    9 float_pow
+  1.4%    6 _Py_NewReference
+  0.5%    2 _PyCode_Quicken
+  0.5%    2 _Py_Dealloc
+  0.2%    1 (unmapped in executable)
+  0.2%    1 PyLong_FromLong
+  0.2%    1 _PyObject_Free
+richards-1.bin — 466 samples in CPython executable
+ 60.5%  282 _PyEval_EvalFrameDefault
+  6.4%   30 unicodekeys_lookup_unicode
+  6.2%   29 _PyTypeCache_Lookup
+  2.8%   13 _PyObject_TryGetInstanceAttribute
+  2.1%   10 _PyObject_GenericGetAttrWithDict
+  2.1%   10 _PyType_GetDict
+  1.9%    9 _PyFrame_ClearExceptCode
+  1.9%    9 _PyFrame_PushUnchecked
+  1.7%    8 _PyEval_FrameClearAndPop
+  1.7%    8 _PyObject_GetMethodStackRef
+  1.5%    7 _PyEvalFramePushAndInit
+  1.5%    7 _PyType_LookupStackRefAndVersion
+richards-2.bin — 431 samples in CPython executable
+ 59.6%  257 _PyEval_EvalFrameDefault
+  8.4%   36 _PyTypeCache_Lookup
+  4.9%   21 unicodekeys_lookup_unicode
+  3.2%   14 _PyObject_TryGetInstanceAttribute
+  3.0%   13 _PyFrame_ClearExceptCode
+  2.6%   11 _PyEval_FrameClearAndPop
+  2.6%   11 _PyFrame_PushUnchecked
+  2.3%   10 _PyObject_GenericGetAttrWithDict
+  2.3%   10 _PyObject_GetMethodStackRef
+  2.1%    9 _PyType_LookupStackRefAndVersion
+  1.6%    7 _PyEvalFramePushAndInit
+  0.7%    3 _PyObject_GetAttrStackRef

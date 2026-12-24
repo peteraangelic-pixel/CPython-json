@@ -1,0 +1,20 @@
+richards isTaskHoldingOrWaiting 106604 {'DeviceTask': 34821, 'HandlerTask': 47129, 'WorkTask': 14654, 'IdleTask': 10000}
+  simulated LRU 1 misses 46280 (43.41%)
+  simulated LRU 2 misses 40946 (38.41%)
+  simulated LRU 3 misses 40000 (37.52%)
+  simulated LRU 4 misses 4 (0.00%)
+richards runTask 65790 {'HandlerTask': 23252, 'WorkTask': 4654, 'DeviceTask': 27884, 'IdleTask': 10000}
+  simulated LRU 1 misses 35544 (54.03%)
+  simulated LRU 2 misses 30890 (46.95%)
+  simulated LRU 3 misses 9304 (14.14%)
+  simulated LRU 4 misses 4 (0.01%)
+richards_super isTaskHoldingOrWaiting 106604 {'DeviceTask': 34821, 'HandlerTask': 47129, 'WorkTask': 14654, 'IdleTask': 10000}
+  simulated LRU 1 misses 46280 (43.41%)
+  simulated LRU 2 misses 40946 (38.41%)
+  simulated LRU 3 misses 40000 (37.52%)
+  simulated LRU 4 misses 4 (0.00%)
+richards_super runTask 65790 {'HandlerTask': 23252, 'WorkTask': 4654, 'DeviceTask': 27884, 'IdleTask': 10000}
+  simulated LRU 1 misses 35544 (54.03%)
+  simulated LRU 2 misses 30890 (46.95%)
+  simulated LRU 3 misses 9304 (14.14%)
+  simulated LRU 4 misses 4 (0.01%)
