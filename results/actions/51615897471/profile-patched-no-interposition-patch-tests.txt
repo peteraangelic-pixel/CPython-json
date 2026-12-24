@@ -1,0 +1,15 @@
+test_bad_escapes (<run_path>.TestPyScanstring.test_bad_escapes) ... ok
+test_long_string_boundaries (<run_path>.TestPyScanstring.test_long_string_boundaries) ... ok
+test_overflow (<run_path>.TestPyScanstring.test_overflow) ... ok
+test_scanstring (<run_path>.TestPyScanstring.test_scanstring) ... ok
+test_surrogates (<run_path>.TestPyScanstring.test_surrogates) ... ok
+test_bad_escapes (<run_path>.TestCScanstring.test_bad_escapes) ... ok
+test_long_string_boundaries (<run_path>.TestCScanstring.test_long_string_boundaries) ... ok
+test_overflow (<run_path>.TestCScanstring.test_overflow) ... ok
+test_scanstring (<run_path>.TestCScanstring.test_scanstring) ... ok
+test_surrogates (<run_path>.TestCScanstring.test_surrogates) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.004s
+
+OK

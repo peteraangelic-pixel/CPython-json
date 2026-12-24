@@ -1,6 +1,6 @@
 # Plan wydajności CPythona, JSON i V8
 
-**Następny krok — porównać dekoder bazowy z łatką w kompilacji profilowej.** Stan bieżący, decyzje i link do próbek są w [krótkim podsumowaniu](STATUS.md). Progi i budżety są propozycją projektu.
+**Następny krok — potwierdzić zachowanie łatki w innych konfiguracjach.** Stan bieżący, decyzje i link do próbek są w [krótkim podsumowaniu](STATUS.md). Progi i budżety są propozycją projektu.
 
 ## Jak wybieramy pracę
 
@@ -31,4 +31,5 @@
 | Etap | Stan | Następna czynność |
 | --- | --- | --- |
 | 1 | [Cztery kompilacje zmierzone](../results/actions/51605568976/) | Przygotować minimalny przykład pętli skanera i oddzielić wpływ profilu od dodatkowych flag konfiguracji. |
-| 1a | [Wpływ profilu odtworzony w samym module](../results/actions/51612845344/) | Wykorzystać wspólny interpreter do porównania bazy i łatki. Zmianę przepływu sterowania przed wektoryzacją można dalej badać osobno. |
+| 1a | [Wpływ profilu odtworzony w samym module](../results/actions/51612845344/) | Zmianę przepływu sterowania przed wektoryzacją można dalej badać osobno. |
+| 2a | [Łatka porównana przy wspólnych flagach PGO](../results/actions/51615897471/) | Przed zmianą progu sprawdzić osobne kontrole Unicode także na GCC 14.2 i na GCC 15.2 bez PGO. |
