@@ -1,6 +1,6 @@
 # Plan wydajności CPythona, JSON i V8
 
-**Następny krok — sprawdzić przenośność zysków split-scalar przy pełnym treningu GCC 14 i w konfiguracji wydaniowej.** Stan bieżący, decyzje i link do próbek są w [krótkim podsumowaniu](STATUS.md). Progi i budżety są propozycją projektu.
+**Następny krok — sprawdzić split-scalar na kolejnej architekturze i w pełnym zadaniu od bajtów do bajtów.** Stan bieżący, decyzje i link do próbek są w [krótkim podsumowaniu](STATUS.md). Progi i budżety są propozycją projektu.
 
 ## Jak wybieramy pracę
 
@@ -35,3 +35,4 @@
 | 2a | [Łatka porównana przy wspólnych flagach PGO](../results/actions/51615897471/) | Przed zmianą progu sprawdzić osobne kontrole Unicode także na GCC 14.2 i na GCC 15.2 bez PGO. |
 | 2b | [Split-scalar z Arena zweryfikowany bez PGO](../results/actions/51679738578/) | Porównać bazę i obie łatki z pełnym, weryfikowanym profilem. Włączyć BMP, CITM i kontrolę krótkich pól. |
 | 2c | [Trzy moduły porównane z weryfikowanym PGO na GCC 15.2](../results/actions/51683346085/) | Potwierdzić zachowanie na GCC 14 z tym samym treningiem i z LTO. |
+| 2d | [Potwierdzenie GCC 14.3](../results/actions/51695802573/gcc14-module/) i [trzech pełnych kompilacji PGO+LTO](../results/actions/51695802573/gcc15-release/) | Zmierzyć całe zadanie i powtórzyć kontrole krótkich pól oraz sekwencji ucieczki przed rekomendacją. |

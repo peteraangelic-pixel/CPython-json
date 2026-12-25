@@ -41,3 +41,5 @@ Porównanie obejmuje `json.loads()` we wszystkich trzech wariantach w zrównowa�
 Workflow **JSON scanner compiler and release checks** uruchamia dwie niezależne próby. Zadanie `gcc14-module` buduje jeden interpreter i trzy moduły profilowe. Zadanie `gcc15-release` buduje trzy pełne interpretery CPythona z PGO i LTO, a standardowy trening ma przypięte ziarno 42. Obie próby mierzą identyczne korpusy po 12 rund na jednym logicznym CPU w każdym zadaniu. Różne maszyny mogą mieć inne bezwzględne czasy.
 
 W zadaniu wydaniowym `CPYTHON_VERIFY_JSON_PGO=1` utrwala program treningowy, weryfikuje plik profilu kompilowanego modułu oraz zachowuje polecenie kompilacji z `-fprofile-use`. Test porównuje `json.loads()` z modułem naturalnie importowanym przez każdy interpreter.
+
+[Kontrola na GCC 14.3](../../results/actions/51695802573/gcc14-module/) · [Lokalne GCC 14.2](../../results/actions/51695802573/local-gcc142/) · [Pełne PGO i LTO na GCC 15.2](../../results/actions/51695802573/gcc15-release/)

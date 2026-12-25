@@ -1,0 +1,13 @@
+Using random seed: 665779903
+0:00:00 load avg: 4.46 mem:   21.9 MiB Run 1 test sequentially in a single process
+0:00:00 load avg: 4.46 mem:   22.0 MiB [1/1] test_json
+0:00:02 load avg: 4.18 mem:   51.8 MiB [1/1] test_json passed
+
+== Tests result: SUCCESS ==
+
+1 test OK.
+
+Total duration: 2.2 sec
+Total tests: run=254 skipped=3
+Total test files: run=1/1
+Result: SUCCESS

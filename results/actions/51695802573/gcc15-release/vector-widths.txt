@@ -1,0 +1,3 @@
+main: 0 ymm/zmm lines in 2 symbols
+json-only: 0 ymm/zmm lines in 2 symbols
+split-scalar: 0 ymm/zmm lines in 2 symbols

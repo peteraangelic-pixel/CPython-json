@@ -1,9 +1,6 @@
 name: JSON scanner compiler and release checks
 on:
   workflow_dispatch:
-  push:
-    branches: [codex/scanner-portability]
-    paths: ['.github/workflows/scanner-portability.yml']
 permissions:
   contents: read
 jobs:
