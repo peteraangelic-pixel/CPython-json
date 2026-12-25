@@ -8,6 +8,9 @@ on:
       pgo:
         description: "Enable --enable-optimizations --with-lto (0 or 1)"
         default: "0"
+      run_tests:
+        description: "Run the CPython test suites inside the build step (0 or 1)"
+        default: "1"
   push:
     branches: [main]
     paths: ['deliverables/*.patch', 'scripts/build-cpython.sh', 'scripts/worker.py', 'src/**', 'Cargo.*', '.github/workflows/cpython.yml']
@@ -30,6 +33,7 @@ jobs:
         env:
           BUILD_VARIANTS: ${{ inputs.variants || 'main candidate' }}
           CPYTHON_PGO: ${{ inputs.pgo || '0' }}
+          CPYTHON_RUN_TESTS: ${{ inputs.run_tests || '1' }}
           CAPTURE_VEC_REPORT: '1'
         shell: bash
       - uses: actions/checkout@v4

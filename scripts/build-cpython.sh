@@ -107,13 +107,23 @@ for name in $variants; do
     (
         cd "build/$name"
         "../../$source_dir/configure" "${configure_args[@]}"
+        # Keep the build log for every variant, and report a failure through the
+        # step summary: the Actions log itself is not always retrievable outside
+        # the runner, while summaries and annotations come back through the API.
         if [[ "$name" == pgo?? ]]; then
-            if ! make -j"$(nproc)" > "../../results/build-$name.log" 2>&1; then
-                tail -n 60 "../../results/build-$name.log" >&2
-                exit 1
-            fi
+            make_flags=()
         else
-            make -s -j"$(nproc)"
+            make_flags=(-s)
+        fi
+        if ! make "${make_flags[@]}" -j"$(nproc)" > "../../results/build-$name.log" 2>&1; then
+            {
+                echo "### build $name FAILED"
+                echo '```'
+                tail -n 40 "../../results/build-$name.log"
+                echo '```'
+            } >> "${GITHUB_STEP_SUMMARY:-/dev/null}" 2>/dev/null || true
+            tail -n 60 "../../results/build-$name.log" >&2
+            exit 1
         fi
         {
             echo "=== $name ==="
@@ -140,7 +150,18 @@ for name in $variants; do
             rm -f /tmp/json-vec-check.o
         fi
         if [[ "$run_tests" == 1 ]]; then
-            ./python -m test -j"$test_jobs" test_json test_importlib test_pkgutil test_runpy test_cmd_line
+            if ! ./python -m test -j"$test_jobs" test_json test_importlib \
+                    test_pkgutil test_runpy test_cmd_line \
+                    > "../../results/test-$name.txt" 2>&1; then
+                {
+                    echo "### tests $name FAILED"
+                    echo '```'
+                    tail -n 40 "../../results/test-$name.txt"
+                    echo '```'
+                } >> "${GITHUB_STEP_SUMMARY:-/dev/null}" 2>/dev/null || true
+                tail -n 60 "../../results/test-$name.txt" >&2
+                exit 1
+            fi
         fi
     )
 done
