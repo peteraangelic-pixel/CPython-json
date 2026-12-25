@@ -1,0 +1,243 @@
+name: CPython split-chunk32 cross-compiler matrix
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/52a636e5-cpython-json]
+    paths:
+      - 'experiments/cpython-json-split-chunk32/**'
+      - '.github/workflows/split-chunk32-matrix.yml'
+permissions:
+  contents: read
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: gcc15
+            cc: gcc
+            do_pgo: "1"
+            is_clang: "0"
+          - label: gcc14
+            cc: gcc-14
+            do_pgo: "1"
+            is_clang: "0"
+          - label: clang
+            cc: clang
+            do_pgo: "0"
+            is_clang: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: simdjson/simdjson
+          ref: 980f2ad3afb12729157b44ed33d2bac41b67b54b
+          path: work/simdjson
+          persist-credentials: false
+      - name: Ensure compiler exists
+        shell: bash
+        run: |
+          set -euo pipefail
+          cc="${{ matrix.cc }}"
+          if ! command -v "$cc" >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq "$cc"
+          fi
+          "$cc" --version | head -n 1
+      - name: Build base CPython (once)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/results work/so
+          {
+            echo "label=${{ matrix.label }}"
+            "${{ matrix.cc }}" --version | head -n 1
+            lscpu | grep -E '^(Model name|Architecture|CPU\(s\)):'
+          } | tee work/results/env.txt
+
+          commit=e67114d12f1301e507ca75b86ab199cafaa92c41
+          git init -q work/cpython
+          git -C work/cpython fetch --depth 1 https://github.com/python/cpython.git "$commit"
+          git -C work/cpython checkout --detach FETCH_HEAD
+          test "$(git -C work/cpython rev-parse HEAD)" = "$commit"
+
+          git -C work/cpython apply --check "$PWD/deliverables/cpython-json.patch"
+          git -C work/cpython apply --check "$PWD/experiments/cpython-json-split-scalar/split-scalar.patch"
+          git -C work/cpython apply --check "$PWD/experiments/cpython-json-split-chunk32/split-chunk32.patch"
+
+          mkdir -p work/build/main
+          (
+            cd work/build/main
+            ../../cpython/configure --without-ensurepip CC=gcc CFLAGS="-march=x86-64-v3"
+            make -s -j"$(nproc)"
+          )
+      - name: Build 4 isolated Modules/_json.so variants (plain + verified full PGO)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cc="${{ matrix.cc }}"
+          do_pgo="${{ matrix.do_pgo }}"
+          is_clang="${{ matrix.is_clang }}"
+          py="$PWD/work/build/main/python"
+          build_dir="$PWD/work/build/main"
+          ext=$("$py" -c "import sysconfig; print(sysconfig.get_config_var('EXT_SUFFIX'))")
+          orig_so="$build_dir/Modules/_json$ext"
+          cp "$orig_so" "$PWD/work/so/orig$ext"
+          trap 'cp "$PWD/work/so/orig$ext" "$orig_so"' EXIT
+
+          # Capture exact CPython compiler flags for Modules/_json.c (exclude -fno-omit-frame-pointer differences).
+          py_cflags=$("$py" -c 'import sysconfig; print(" ".join(filter(None, [sysconfig.get_config_var(k) for k in ("PY_CORE_MODULE_CFLAGS", "PY_CFLAGS", "PY_CFLAGS_NODIST", "CCSHARED")])))')
+          echo "py_cflags=$py_cflags" >> work/results/env.txt
+
+          for v in main json-only split-scalar split-chunk32; do
+            rm -rf "work/src-$v" "work/obj-$v"
+            mkdir -p "work/obj-$v"
+            git -C work/cpython worktree add --detach "$PWD/work/src-$v" HEAD
+          done
+          git -C work/src-json-only apply "$PWD/deliverables/cpython-json.patch"
+          git -C work/src-split-scalar apply "$PWD/experiments/cpython-json-split-scalar/split-scalar.patch"
+          git -C work/src-split-chunk32 apply "$PWD/experiments/cpython-json-split-chunk32/split-chunk32.patch"
+
+          compile_json() {
+            local v="$1" out_tag="$2" extra="$3"
+            local src="$PWD/work/src-$v"
+            # Fixed object path per variant ensures GCC .gcda profile filenames match exactly.
+            local obj="$PWD/work/obj-$v/_json.o"
+            local so="$PWD/work/so/${v}-${out_tag}${ext}"
+            local vec="$PWD/work/results/vec-${v}-${out_tag}.txt"
+            local dis="$PWD/work/results/dis-${v}-${out_tag}.txt"
+            local diag_flags="-fopt-info-vec-optimized -fopt-info-vec-missed"
+            if [[ "$is_clang" == "1" ]]; then
+              diag_flags="-Rpass=loop-vectorize -Rpass-missed=loop-vectorize"
+            fi
+            # shellcheck disable=SC2086
+            "$cc" -c -O3 -march=x86-64-v3 -fPIC -DPy_BUILD_CORE_MODULE \
+              $py_cflags $extra \
+              -I"$build_dir" -I"$build_dir/Include" \
+              -I"$src/Include" -I"$src/Include/internal" \
+              $diag_flags \
+              "$src/Modules/_json.c" -o "$obj" 2> "$vec"
+            # shellcheck disable=SC2086
+            "$cc" -shared $extra "$obj" -o "$so"
+            objdump -d --disassemble=scanstring_unicode "$so" > "$dis" 2>/dev/null || true
+          }
+
+          for v in main json-only split-scalar split-chunk32; do
+            echo "=== $v plain ==="
+            compile_json "$v" plain ""
+          done
+
+          if [[ "$do_pgo" == "1" ]]; then
+            for v in main json-only split-scalar split-chunk32; do
+              echo "=== $v pgo (full test --pgo) ==="
+              prof="$PWD/work/prof-$v"
+              rm -rf "$prof" && mkdir -p "$prof"
+              compile_json "$v" gen "-fprofile-generate=$prof"
+              cp "$PWD/work/so/${v}-gen${ext}" "$orig_so"
+              PYTHONHASHSEED=42 "$py" -m test --pgo --randseed 42 > "work/results/pgo-train-$v.txt" 2>&1
+              gcda_cnt=$(find "$prof" -name '*.gcda' | wc -l)
+              echo "$v gcda_files=$gcda_cnt" | tee -a work/results/env.txt
+              test "$gcda_cnt" -ge 1
+              compile_json "$v" pgo "-fprofile-use=$prof -fprofile-correction -Werror=missing-profile -Werror=coverage-mismatch"
+            done
+          fi
+
+          # Correctness: test_json (252 tests) + parity.py (7,696 cases)
+          test_mode="plain"
+          [[ "$do_pgo" == "1" ]] && test_mode="pgo"
+          {
+            echo "=== test_json on ${test_mode} split-chunk32 ==="
+            cp "$PWD/work/so/split-chunk32-${test_mode}${ext}" "$orig_so"
+            "$py" -m test test_json
+          } 2>&1 | tee work/results/test-chunk32.txt
+          cp "$PWD/work/so/orig$ext" "$orig_so"
+
+          for v in json-only split-scalar split-chunk32; do
+            "$py" "$PWD/experiments/cpython-json-split-scalar/parity.py" \
+              "$PWD/work/so/main-${test_mode}${ext}" "$PWD/work/so/${v}-${test_mode}${ext}" \
+              | tee -a work/results/parity.txt
+          done
+      - name: Run 12-round counterbalanced 4-way benchmarks (CPU 0)
+        shell: bash
+        run: |
+          set -euo pipefail
+          py="$PWD/work/build/main/python"
+          ext=$("$py" -c "import sysconfig; print(sysconfig.get_config_var('EXT_SUFFIX'))")
+          simd="$PWD/work/simdjson"
+          bench="$PWD/experiments/cpython-json-split-chunk32/bench_matrix.py"
+
+          "$py" "$bench" "$simd" 12 work/results/bench-plain.json \
+            "main=$PWD/work/so/main-plain${ext}" \
+            "swar=$PWD/work/so/json-only-plain${ext}" \
+            "split=$PWD/work/so/split-scalar-plain${ext}" \
+            "chunk32=$PWD/work/so/split-chunk32-plain${ext}" | tee work/results/summary-plain.txt
+
+          if [[ "${{ matrix.do_pgo }}" == "1" ]]; then
+            "$py" "$bench" "$simd" 12 work/results/bench-pgo.json \
+              "main=$PWD/work/so/main-pgo${ext}" \
+              "swar=$PWD/work/so/json-only-pgo${ext}" \
+              "split=$PWD/work/so/split-scalar-pgo${ext}" \
+              "chunk32=$PWD/work/so/split-chunk32-pgo${ext}" | tee work/results/summary-pgo.txt
+          fi
+      - name: Publish annotations (<=9)
+        if: always()
+        shell: bash
+        run: |
+          tag="${{ matrix.label }}"
+          if [[ -f work/results/env.txt ]]; then
+            echo "::notice title=${tag}_env::$(grep -v '^py_cflags=' work/results/env.txt | paste -sd '|' -)"
+          fi
+          vec_all=""
+          for mode in plain pgo; do
+            [[ -f "work/results/dis-main-${mode}.txt" ]] || continue
+            vec_all+="${mode}={"
+            for v in main json-only split-scalar split-chunk32; do
+              dis="work/results/dis-${v}-${mode}.txt"
+              vec="work/results/vec-${v}-${mode}.txt"
+              cnt=0
+              [[ -f "$dis" ]] && cnt=$(grep -cE '\b[yz]mm[0-9]+' "$dis" || true)
+              opt=""
+              if [[ -f "$vec" ]]; then
+                if [[ "${{ matrix.is_clang }}" == "1" ]]; then
+                  opt=$(grep -i 'vectorized loop' "$vec" | sed 's|.*/Modules/_json.c:||' | awk -F: '$1>=465 && $1<=600' | paste -sd ',' - || true)
+                else
+                  opt=$(grep -i 'optimized: loop vectorized' "$vec" | sed 's|.*/Modules/_json.c:||' | awk -F: '$1>=465 && $1<=600' | paste -sd ',' - || true)
+                fi
+              fi
+              vec_all+="${v}:ymm=${cnt}[${opt:-none}]; "
+            done
+            vec_all+="} | "
+          done
+          echo "::notice title=${tag}_vec::${vec_all}"
+          chk=""
+          [[ -f work/results/parity.txt ]] && chk+=$(paste -sd '|' work/results/parity.txt)
+          [[ -f work/results/test-chunk32.txt ]] && chk+=" | "$(tail -n 3 work/results/test-chunk32.txt | paste -sd ' ' -)
+          echo "::notice title=${tag}_checks::${chk:-none}"
+          for mode in plain pgo; do
+            if [[ -f "work/results/summary-${mode}.txt" ]]; then
+              while IFS= read -r row; do
+                name=$(echo "$row" | awk '{print $2}')
+                echo "::notice title=${tag}_${mode}_${name}::${row#SUMMARY }"
+              done < "work/results/summary-${mode}.txt"
+            fi
+          done
+          {
+            echo "## ${tag} split-chunk32 matrix"
+            for f in work/results/summary-plain.txt work/results/summary-pgo.txt; do
+              [[ -f "$f" ]] || continue
+              echo "### $f"
+              echo '```'
+              cat "$f"
+              echo '```'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: split-chunk32-${{ matrix.label }}
+          path: work/results/
+          if-no-files-found: warn
