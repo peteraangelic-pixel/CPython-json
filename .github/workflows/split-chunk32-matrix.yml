@@ -174,14 +174,16 @@ jobs:
             "main=$PWD/work/so/main-plain${ext}" \
             "swar=$PWD/work/so/json-only-plain${ext}" \
             "split=$PWD/work/so/split-scalar-plain${ext}" \
-            "chunk32=$PWD/work/so/split-chunk32-plain${ext}" | tee work/results/summary-plain.txt
+            "chunk32=$PWD/work/so/split-chunk32-plain${ext}" \
+            > work/results/summary-plain.txt 2> work/results/bench-err.txt
 
           if [[ "${{ matrix.do_pgo }}" == "1" ]]; then
             "$py" "$bench" "$simd" 12 work/results/bench-pgo.json \
               "main=$PWD/work/so/main-pgo${ext}" \
               "swar=$PWD/work/so/json-only-pgo${ext}" \
               "split=$PWD/work/so/split-scalar-pgo${ext}" \
-              "chunk32=$PWD/work/so/split-chunk32-pgo${ext}" | tee work/results/summary-pgo.txt
+              "chunk32=$PWD/work/so/split-chunk32-pgo${ext}" \
+              > work/results/summary-pgo.txt 2>> work/results/bench-err.txt
           fi
       - name: Publish annotations (<=9)
         if: always()
@@ -203,7 +205,7 @@ jobs:
               opt=""
               if [[ -f "$vec" ]]; then
                 if [[ "${{ matrix.is_clang }}" == "1" ]]; then
-                  opt=$(grep -i 'vectorized loop' "$vec" | sed 's|.*/Modules/_json.c:||' | awk -F: '$1>=465 && $1<=600' | paste -sd ',' - || true)
+                  opt=$(grep -i 'vectorized loop' "$vec" | sed 's|.*/_json.c:||' | head -n 6 | paste -sd ',' - || true)
                 else
                   opt=$(grep -i 'optimized: loop vectorized' "$vec" | sed 's|.*/Modules/_json.c:||' | awk -F: '$1>=465 && $1<=600' | paste -sd ',' - || true)
                 fi
@@ -213,6 +215,9 @@ jobs:
             vec_all+="} | "
           done
           echo "::notice title=${tag}_vec::${vec_all}"
+          if [[ -s work/results/bench-err.txt ]]; then
+            echo "::notice title=${tag}_err::$(tr '\n' '|' < work/results/bench-err.txt | cut -c1-1200)"
+          fi
           chk=""
           [[ -f work/results/parity.txt ]] && chk+=$(paste -sd '|' work/results/parity.txt)
           [[ -f work/results/test-chunk32.txt ]] && chk+=" | "$(tail -n 3 work/results/test-chunk32.txt | paste -sd ' ' -)

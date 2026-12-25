@@ -9,6 +9,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import shutil
 import statistics
 import subprocess
 import sys
@@ -124,7 +125,7 @@ def main() -> None:
         name, path = arg.split("=", 1)
         variants.append((name, path))
 
-    pin_cpu = subprocess.run(["which", "taskset"], capture_output=True).returncode == 0
+    pin_cpu = shutil.which("taskset") is not None
     # Run each variant one round at a time in cyclic counterbalanced order.
     samples: dict[str, dict[str, list[float]]] = {name: {} for name, _ in variants}
     for r in range(rounds_count):
