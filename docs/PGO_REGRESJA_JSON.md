@@ -66,7 +66,9 @@ potoki danych i modele. To nie jest „mikrobenchmark bez znaczenia”: to ta sa
    [`deliverables/pgo_scanstr_repro.c`](../deliverables/pgo_scanstr_repro.c) odtwarza
    kształt pętli poza CPythonem; na GCC 12.2 z tej maszyny pętla nie jest wektoryzowana
    nawet bez profilu, więc reproducer trzeba uruchomić na GCC 15.
-5. **Alternatywnej poprawki do pokazania.** Zgłoszenie bez propozycji rozwiązania jest
+5. **Alternatywnej poprawki do pokazania** (częściowo gotowe: wersja 2 łatki dała
+   [+89,95% długiego ASCII i +6,35% na Twitterze](../results/actions/51704492249/)
+   w kompilacji PGO+LTO, 12/12 wygranych, 30 160 zgodnych przypadków). Zgłoszenie bez propozycji rozwiązania jest
    tańsze do odrzucenia. Kandydaci: (a) trening PGO z długimi napisami JSON
    (`PROFILE_TASK`), (b) jawna pętla blokowa z
    [`cpython-json-v2.patch`](../deliverables/cpython-json-v2.patch), która nie zależy od

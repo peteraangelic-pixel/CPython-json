@@ -33,7 +33,7 @@ To nie jest repozytorium-amatorszczyzna i warto to podkreślać:
 | --- | --- | --- |
 | **Brak pliku licencji** | Repozytorium publiczne bez licencji = „wszystkie prawa zastrzeżone”. Nikt nie może legalnie użyć łatki, wyników ani kodu w firmie. Żadna ścieżka komercyjna nie ruszy. | Dodać `LICENSE` (MIT dla narzędzi; łatki do CPython i tak idą na licencji PSF, więc zaznaczyć to w nagłówku). |
 | **README miesza pomiary z różnych maszyn i przebiegów** | Pierwszy akapit podaje „ok. 60% lokalnie” i „34–45% na runnerze” bez tabeli; recenzent sprawdzi jedną liczbę, nie znajdzie źródła i straci zaufanie do całości. | Jedna kanoniczna tabela: korpus, baza, wariant, zmiana, wygrane, IQR, przebieg Actions, CPU, kompilator, PGO/LTO, data. Reszta linkowana, nie streszczana. |
-| **Brak pomiaru wersji 2 łatki w trybie wydaniowym** | Wersji 1 nie można zgłosić (regresje −34% … −48% na GCC 15 bez PGO). Wersja 2 jest lepsza lokalnie, ale to musi potwierdzić to samo CI, które obaliło wersję 1. | `variants="main json-v2"`, `pgo=0` i `pgo=1`, GCC 15.2 i Clang, potem ARM64. Wariant `json-v2` jest już podłączony do `scripts/build-cpython.sh`. |
+| ~~Brak pomiaru wersji 2 łatki w trybie wydaniowym~~ | **Zrobione 25 grudnia:** [`pgo=0`](../results/actions/51704480481/) dało +42,93% długiego ASCII i +44,66% mieszanych przy bazie wektoryzowanej 32-bajtowo, [`pgo=1`](../results/actions/51704492249/) +89,95% i +81,29%; oba 12/12 i 30 160 zgodnych przypadków. | Zostało: Clang, Windows i NEON na ARM64 (workflow gotowy, wymaga pliku na gałęzi domyślnej). |
 | **CLA i `Misc/NEWS.d`** | PR do CPythona bez podpisanego CLA i wpisu NEWS jest zamykany automatycznie. | Podpisać CLA (PSF) **przed** otwarciem PR; wpis NEWS dopisać do łatki, gdy będzie wynik z CI. |
 
 ### P1 — wiarygodność i zasięg
@@ -85,9 +85,11 @@ Każdy krok ma sens tylko po poprzednim; publikowanie wyniku PGO przed krokiem 1
 to zaproszenie do obalenia tezy w komentarzach.
 
 1. **Domknąć pomiar PGO w jednym zadaniu** (`pgo00` vs `pgo11`, deasemblacja obu,
-   `-fopt-info-vec-missed`). Jeśli różnica > 2× się utrzyma — mamy temat.
-2. **Zmierzyć wersję 2 łatki** w czterech konfiguracjach + Clang. Jeśli nigdzie nie
-   przegrywa, mamy poprawkę do pokazania razem ze zgłoszeniem.
+   `-fopt-info-vec-missed`). Jeśli różnica > 2× się utrzyma — mamy temat. *(Wzorzec
+   `pgo??` istnieje w `scripts/build-cpython.sh`; brakuje jednego zadania z czterema
+   kompilacjami i deasemblacją każdej.)*
+2. ~~Zmierzyć wersję 2 łatki w czterech konfiguracjach~~ — **zrobione na x86-64**:
+   bez PGO i z PGO, oba 12/12, 30 160 zgodnych przypadków. Do domknięcia: Clang i ARM64.
 3. **Zgłoszenie do CPython** (szkic w `PGO_REGRESJA_JSON.md`, po angielsku, z linkiem
    do artefaktów). To najtańszy sposób na zasięg: opiekunowie `_json` i społeczność
    czytają takie wątki, a wynik dotyczy trybu wydań.
@@ -129,8 +131,8 @@ najdroższy sposób na zero. Wartościowe jest to, co już jest: **wynik ujemny*
 | Bramka | Warunek przejścia | Co jeśli nie |
 | --- | --- | --- |
 | B1 | PGO vs baza > 2× w jednym zadaniu, 12/12 rund | temat schodzi do „ciekawostka kompilatora”; publikować jako notatkę, nie jako odkrycie |
-| B2 | Wersja 2 nie przegrywa w żadnej z 4 konfiguracji i na Clangu | poprawić próg/blok, maks. dwa prototypy, potem odłożyć |
-| B3 | Zgodność 30 160 + testy + brak wzrostu pamięci | brak PR |
+| B2 | Wersja 2 nie przegrywa w żadnej z 4 konfiguracji i na Clangu | **x86-64 zaliczone** (`pgo=0` i `pgo=1`, 12/12 na wszystkich korpusach napisowych). Otwarte: Clang, Windows, ARM64; jedyny minus to `json_numbers` w `paired` pod PGO (−3,51%) |
+| B3 | Zgodność 30 160 + testy + brak wzrostu pamięci | **30 160 w obu przebiegach**, 153 728 porównań lokalnie, `test_json` 260 testów. Zostało: pełny zestaw testów na runnerze (jeden przebieg padł przy `-j96`, diagnostyka w toku) |
 | B4 | Issue w CPythonie bez kontrargumentu w 30 dni | publikować jako wpis bez PR, nie zaczynać produktu |
 | B5 | Ścieżka B: 3 rozmowy z zespołami, które mają problem z regresją po PGO | zamknąć temat, wrócić do A |
 

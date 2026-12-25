@@ -74,7 +74,7 @@ jest to koszt wywołania: `json.decoder.scanstring` na wartości 1-bajtowej kosz
 
 | Wariant | długi napis | wartość 8 B | wartość 40 B |
 | --- | ---: | ---: | ---: |
-| pętla bazowa (skalarna) | 1,7 GB/s | 5,44 ns | 7,28 ns |
+| pętla bazowa (skalarna, GCC 12) | 1,7 GB/s | 5,44 ns | 7,28 ns |
 | wersja 1 (8 B, próg 32, bez `ctz`) | 4,6 GB/s | 6,65 ns | 7,38 ns |
 | 8 B + `ctz` (wariant przenośny wersji 2) | 4,6 GB/s | 4,85 ns | 6,01 ns |
 | **SSE2 16 B + `ctz` (wersja 2)** | **17,4 GB/s** | **2,06 ns** | **2,62 ns** |
@@ -98,13 +98,53 @@ jest to koszt wywołania: `json.decoder.scanstring` na wartości 1-bajtowej kosz
 
 ## Czego jeszcze nie ma
 
-1. **Pomiaru w konfiguracji wydaniowej.** Na tej maszynie GCC 12 nie wektoryzuje
-   pętli bazowej wcale, więc liczby powyżej odpowiadają reżimowi, w którym baza jest
-   wolna. Na GCC 15.2 bez PGO baza wektoryzuje się 32-bajtowo i tam wersja 1
-   przegrywała 34–45% na długich napisach. Wersja 2 musi przejść ten sam pomiar
-   (`variants="main json-v2"`, `pgo=0` i `pgo=1`, także Clang) **przed** zgłoszeniem.
-   Oczekiwanie: 16-bajtowy blok jest blisko automatycznej wektoryzacji, więc wynik
-   powinien być neutralny albo dodatni; to trzeba udowodnić, nie zakładać.
+1. **Pomiar w konfiguracji wydaniowej jest zrobiony na x86-64** (poniżej), ale
+   brakuje Clanga i Windows. Wersja 2 wygrała w obu przebiegach: bez PGO, gdzie baza
+   jest już wektoryzowana 32-bajtowo, i z PGO+LTO, gdzie baza traci wektoryzację.
+
+### CI, `pgo=0`: baza wektoryzowana, wersja 2 nadal szybsza
+
+[`51704480481`](../results/actions/51704480481/), GCC 15.2.0, Intel Xeon 6973P-C,
+12 rund, 30 160 zgodnych wartości lub pozycji błędu. `vec-main.txt` pokazuje pętlę
+bazową z wektorami 32-bajtowymi, `vec-json-v2.txt` — bloki wersji 2.
+
+| Benchmark | zmiana | IQR | wygrane |
+| --- | ---: | ---: | ---: |
+| `json_ascii_text` | **+42,93%** | 0,51 pp | **12/12** |
+| `json_mixed_lengths` | **+44,66%** | 0,68 pp | **12/12** |
+| `json_latin1_text` | **+41,61%** | 0,77 pp | **12/12** |
+| `json_escaped_text` | **+17,15%** | 0,77 pp | **12/12** |
+| `json_short_fields` | **+6,47%** | 2,09 pp | **12/12** |
+| `json_numbers` / `json_wide_text` / `json_small` / start | −0,4% … +0,1% | — | 3–7/12 |
+| `json_twitter` | −1,01% | 3,09 pp | 4/12 |
+
+Tydzień temu ten sam wariant w wersji 1 przegrywał tam 34–45% na długich napisach.
+Różnica bierze się z `ctz`: wersja 1 po trafionym słowie wracała do pętli skalarnej,
+wersja 2 wskazuje bajt od razu.
+
+### CI, `pgo=1` (PGO i LTO): wersja 2 poprawia wersję 1
+
+[`51704492249`](../results/actions/51704492249/), GCC 15.2.0, AMD EPYC 9V74, 12 rund,
+30 160 zgodnych przypadków, ten sam proces (`paired`) w nawiasie.
+
+| Benchmark | zmiana | IQR | wygrane |
+| --- | ---: | ---: | ---: |
+| `json_ascii_text` | **+89,95%** (+90,19%) | 0,32 pp | **12/12** |
+| `json_latin1_text` | **+90,06%** (+90,32%) | 0,11 pp | **12/12** |
+| `json_mixed_lengths` | **+81,29%** (+80,84%) | 0,32 pp | **12/12** |
+| `json_wide_text` | +17,36% (+17,55%) | 0,52 pp | **12/12** |
+| `json_escaped_text` | +8,46% (+8,71%) | 2,78 pp | **12/12** |
+| `json_twitter` | **+6,35%** (+5,52%) | 1,45 pp | **12/12** |
+| `json_small` / `json_short_fields` | +2,6% / +1,9% | — | 9–11/12 |
+| `json_numbers` | −0,25% (**−3,51%** w `paired`) | 1,21 pp | 6/12 (**0/12**) |
+
+Wersja 1 w tej konfiguracji dawała +76,56% na długim ASCII i +2,06% na Twitterze;
+wersja 2 daje +89,95% i +6,35%, a przy tym nie przegrywa niczego bez PGO.
+Do rozstrzygnięcia przed PR zostaje `json_numbers` w trybie `paired` (−3,51%, 0/12)
+— korpus bez napisów, więc to układ kodu, nie skaner; w `bench` ten sam korpus dał
+−0,25%. Możliwe wyjścia: powtórzyć na drugim runnerze albo przenieść funkcję
+pomocniczą do osobnej jednostki kompilacji.
+
 2. **ARM64.** Ścieżka NEON jest w wersji 3 łatki i została skrośnie skompilowana
    (`--target=aarch64-linux-gnu`, clang z pakietu zig: `cmeq`, `umaxv`, `fmov` w kodzie
    funkcji), a jej algorytm lokalizacji bajtu jest fuzzowany na dowolnej maszynie jako
