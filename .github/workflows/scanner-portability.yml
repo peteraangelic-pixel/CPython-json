@@ -1,0 +1,107 @@
+name: JSON scanner compiler and release checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/scanner-portability]
+    paths: ['.github/workflows/scanner-portability.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    name: ${{ matrix.configuration }}
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [gcc14-module, gcc15-release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONHASHSEED: '42'
+      LAB_ROUNDS: '12'
+      RAYON_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: simdjson/simdjson
+          ref: 980f2ad3afb12729157b44ed33d2bac41b67b54b
+          path: work/simdjson
+          persist-credentials: false
+      - name: Set compiler and verify corpus
+        env:
+          CONFIGURATION: ${{ matrix.configuration }}
+        run: |
+          if [[ "$CONFIGURATION" == gcc14-module ]]; then
+            if ! command -v gcc-14; then
+              sudo apt-get update -qq
+              sudo apt-get install -y --no-install-recommends gcc-14
+            fi
+            test "$(gcc-14 -dumpversion)" = 14
+            echo "CC=gcc-14" >> "$GITHUB_ENV"
+          else
+            test "$(gcc -dumpfullversion)" = 15.2.0
+            echo "CC=gcc" >> "$GITHUB_ENV"
+          fi
+          printf '%s  %s\n' a73e7a883f6ea8de113dff59702975e60119b4b58d451d518a929f31c92e2059 \
+            work/simdjson/jsonexamples/citm_catalog.json | sha256sum --check
+      - name: Build runtime or three full release variants
+        env:
+          CONFIGURATION: ${{ matrix.configuration }}
+          CPYTHON_RUN_TESTS: '0'
+          EXTRA_CFLAGS: -march=x86-64-v3
+        run: |
+          if [[ "$CONFIGURATION" == gcc14-module ]]; then
+            BUILD_VARIANTS=main bash scripts/build-cpython.sh
+          else
+            BUILD_VARIANTS='main json-only split-scalar' CPYTHON_PGO=1 CPYTHON_LTO=1 \
+              CPYTHON_VERIFY_JSON_PGO=1 bash scripts/build-cpython.sh
+          fi
+      - name: Validate and measure
+        env:
+          CONFIGURATION: ${{ matrix.configuration }}
+        run: |
+          cargo build --release --locked
+          twitter=work/simdjson/jsonexamples/twitter.json
+          catalog=work/simdjson/jsonexamples/citm_catalog.json
+          if [[ "$CONFIGURATION" == gcc14-module ]]; then
+            SCANNER_PATCH_CATALOG="$catalog" bash experiments/json-scanner-pgo/run.sh \
+              work/build/main "$twitter" work/scanner-profile
+            exit
+          fi
+          lab=target/release/cpython-json-lab
+          cpu=$(awk '/^Cpus_allowed_list:/{split($2, cpus, /[,-]/); print cpus[1]}' /proc/self/status)
+          {
+            lscpu
+            echo "pinned_cpu=$cpu"
+            sha256sum "$twitter" "$catalog"
+          } >> work/results/environment.txt
+          for variant in main json-only split-scalar; do
+            taskset -c "$cpu" "work/build/$variant/python" -m test test_json |
+              tee "work/results/test-$variant.txt"
+          done
+          for variant in json-only split-scalar; do
+            "$lab" check work/build/main/python "work/build/$variant/python" |
+              tee "work/results/check-$variant.txt"
+          done
+          work/build/main/python experiments/cpython-json-split-scalar/parity.py \
+            work/build/main/Modules/_json.*.so work/build/split-scalar/Modules/_json.*.so |
+              tee work/results/parity-split.txt
+          LAB_ONLY=json_ascii_text,json_latin1_text,json_bmp_text,json_wide_text,json_mixed_lengths,json_short_fields,json_numbers,json_escaped_text,json_twitter,json_citm_catalog \
+            taskset -c "$cpu" "$lab" scanner-bench "$twitter" work/results/bench.json \
+              work/build/main/python work/build/json-only/python "$catalog" \
+              work/build/split-scalar/python | tee work/results/bench.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scanner-${{ matrix.configuration }}-samples
+          path: |
+            work/results/
+            work/scanner-profile/*.txt
+            work/scanner-profile/*.asm
+            work/scanner-profile/*.json
+          if-no-files-found: warn

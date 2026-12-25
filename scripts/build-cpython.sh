@@ -76,8 +76,13 @@ for name in $variants; do
             git -C cpython worktree add --detach "../$source_dir" HEAD
             git -C "$source_dir" apply ../../deliverables/cpython-json.patch
             ;;
+        split-scalar)
+            source_dir=cpython-split-scalar
+            git -C cpython worktree add --detach "../$source_dir" HEAD
+            git -C "$source_dir" apply ../../experiments/cpython-json-split-scalar/split-scalar.patch
+            ;;
         *)
-            echo "unknown variant: $name (expected main, candidate, import-only, json-only, pgo00, pgo10, pgo01, pgo11)" >&2
+            echo "unknown variant: $name (expected main, candidate, import-only, json-only, split-scalar, pgo00, pgo10, pgo01, pgo11)" >&2
             exit 1
             ;;
     esac
@@ -97,13 +102,31 @@ for name in $variants; do
     (
         cd "build/$name"
         "../../$source_dir/configure" "${configure_args[@]}"
-        if [[ "$name" == pgo?? ]]; then
-            if ! make -j"$(nproc)" > "../../results/build-$name.log" 2>&1; then
+        make_args=(-j"$(nproc)")
+        verify_json_pgo=${CPYTHON_VERIFY_JSON_PGO:-0}
+        if [[ "$verify_json_pgo" == 1 ]]; then
+            test "$variant_pgo" = 1
+            make_args+=('PROFILE_TASK=-m test --pgo --timeout=1200 --randseed=42')
+        fi
+        if [[ "$name" == pgo?? || "$verify_json_pgo" == 1 ]]; then
+            if ! make "${make_args[@]}" > "../../results/build-$name.log" 2>&1; then
                 tail -n 60 "../../results/build-$name.log" >&2
                 exit 1
             fi
         else
             make -s -j"$(nproc)"
+        fi
+        if [[ "$verify_json_pgo" == 1 ]]; then
+            test -s Modules/_json.gcda
+            build_log="../../results/build-$name.log"
+            {
+                sha256sum Modules/_json.gcda
+                grep -E -- '-fprofile-use .*Modules/_json.c -o Modules/_json.o' "$build_log"
+                grep -E 'Using random seed:|Total tests:' "$build_log"
+            } > "../../results/profile-$name.txt"
+            if grep -E '(_json[.]c|_json[.]gcda).*\[-W(missing-profile|coverage-mismatch)\]' "$build_log"; then
+                exit 1
+            fi
         fi
         {
             echo "=== $name ==="
