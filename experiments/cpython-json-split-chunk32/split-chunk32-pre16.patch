@@ -1,0 +1,145 @@
+--- a/Modules/_json.c
++++ b/Modules/_json.c
+@@ -468,6 +468,104 @@
+     return _PyTuple_FromPairSteal(rval, pyidx);
+ }
+ 
++static inline Py_ssize_t
++scan_run_1byte(const Py_UCS1 *data, Py_ssize_t end, Py_ssize_t len, int strict)
++{
++    Py_ssize_t next = end;
++    const Py_UCS1 lo = strict ? 0x20 : 0x00;
++    /* Scalar pre-scan avoids AVX2 setup on short strings (JSON keys, small
++       values), because `len` is the whole document length, not string length. */
++    Py_ssize_t pre = len - next > 16 ? next + 16 : len;
++    for (; next < pre; next++) {
++        Py_UCS1 d = data[next];
++        if (d == '"' || d == '\\' || d < lo) {
++            return next;
++        }
++    }
++    while (len - next >= 32) {
++        Py_UCS1 hit = 0;
++        for (int i = 0; i < 32; i++) {
++            Py_UCS1 d = data[next + i];
++            hit |= (Py_UCS1)((d == '"') | (d == '\\') | (d < lo));
++        }
++        if (hit) {
++            break;
++        }
++        next += 32;
++    }
++    for (; next < len; next++) {
++        Py_UCS1 d = data[next];
++        if (d == '"' || d == '\\' || d < lo) {
++            return next;
++        }
++    }
++    return len;
++}
++
++static inline Py_ssize_t
++scan_run_2byte(const Py_UCS2 *data, Py_ssize_t end, Py_ssize_t len, int strict)
++{
++    Py_ssize_t next = end;
++    const Py_UCS2 lo = strict ? 0x20 : 0x00;
++    Py_ssize_t pre = len - next > 16 ? next + 16 : len;
++    for (; next < pre; next++) {
++        Py_UCS2 d = data[next];
++        if (d == '"' || d == '\\' || d < lo) {
++            return next;
++        }
++    }
++    while (len - next >= 32) {
++        Py_UCS2 hit = 0;
++        for (int i = 0; i < 32; i++) {
++            Py_UCS2 d = data[next + i];
++            hit |= (Py_UCS2)((d == '"') | (d == '\\') | (d < lo));
++        }
++        if (hit) {
++            break;
++        }
++        next += 32;
++    }
++    for (; next < len; next++) {
++        Py_UCS2 d = data[next];
++        if (d == '"' || d == '\\' || d < lo) {
++            return next;
++        }
++    }
++    return len;
++}
++
++static inline Py_ssize_t
++scan_run_4byte(const Py_UCS4 *data, Py_ssize_t end, Py_ssize_t len, int strict)
++{
++    Py_ssize_t next = end;
++    const Py_UCS4 lo = strict ? 0x20 : 0x00;
++    Py_ssize_t pre = len - next > 16 ? next + 16 : len;
++    for (; next < pre; next++) {
++        Py_UCS4 d = data[next];
++        if (d == '"' || d == '\\' || d < lo) {
++            return next;
++        }
++    }
++    while (len - next >= 32) {
++        Py_UCS4 hit = 0;
++        for (int i = 0; i < 32; i++) {
++            Py_UCS4 d = data[next + i];
++            hit |= (Py_UCS4)((d == '"') | (d == '\\') | (d < lo));
++        }
++        if (hit) {
++            break;
++        }
++        next += 32;
++    }
++    for (; next < len; next++) {
++        Py_UCS4 d = data[next];
++        if (d == '"' || d == '\\' || d < lo) {
++            return next;
++        }
++    }
++    return len;
++}
++
+ static PyObject *
+ scanstring_unicode(PyObject *pystr, Py_ssize_t end, int strict, Py_ssize_t *next_end_ptr)
+ {
+@@ -499,20 +597,24 @@
+     while (1) {
+         /* Find the end of the string or the next escape */
+         Py_UCS4 c;
+-        {
+-            // Use tight scope variable to help register allocation.
+-            Py_UCS4 d = 0;
+-            for (next = end; next < len; next++) {
+-                d = PyUnicode_READ(kind, buf, next);
+-                if (d == '"' || d == '\\') {
+-                    break;
+-                }
+-                if (d <= 0x1f && strict) {
+-                    raise_errmsg("Invalid control character at", pystr, next);
+-                    goto bail;
+-                }
++        if (kind == PyUnicode_1BYTE_KIND) {
++            next = scan_run_1byte((const Py_UCS1 *)buf, end, len, strict);
++        }
++        else if (kind == PyUnicode_2BYTE_KIND) {
++            next = scan_run_2byte((const Py_UCS2 *)buf, end, len, strict);
++        }
++        else {
++            next = scan_run_4byte((const Py_UCS4 *)buf, end, len, strict);
++        }
++        if (next < len) {
++            c = PyUnicode_READ(kind, buf, next);
++            if (c <= 0x1f && strict) {
++                raise_errmsg("Invalid control character at", pystr, next);
++                goto bail;
+             }
+-            c = d;
++        }
++        else {
++            c = 0;
+         }
+ 
+         if (c == '"') {

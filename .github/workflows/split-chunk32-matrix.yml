@@ -67,7 +67,7 @@ jobs:
 
           git -C work/cpython apply --check "$PWD/deliverables/cpython-json.patch"
           git -C work/cpython apply --check "$PWD/experiments/cpython-json-split-scalar/split-scalar.patch"
-          git -C work/cpython apply --check "$PWD/experiments/cpython-json-split-chunk32/split-chunk32.patch"
+          git -C work/cpython apply --check "$PWD/experiments/cpython-json-split-chunk32/split-chunk32-pre16.patch"
 
           mkdir -p work/build/main
           (
@@ -100,7 +100,7 @@ jobs:
           done
           git -C work/src-json-only apply "$PWD/deliverables/cpython-json.patch"
           git -C work/src-split-scalar apply "$PWD/experiments/cpython-json-split-scalar/split-scalar.patch"
-          git -C work/src-split-chunk32 apply "$PWD/experiments/cpython-json-split-chunk32/split-chunk32.patch"
+          git -C work/src-split-chunk32 apply "$PWD/experiments/cpython-json-split-chunk32/split-chunk32-pre16.patch"
 
           compile_json() {
             local v="$1" out_tag="$2" extra="$3"
