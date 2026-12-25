@@ -1,0 +1,20 @@
+profile-no-interposition-training.txt
+Using random seed: 42
+Total tests: run=9,971 skipped=449
+profile-patched-no-interposition-training.txt
+Using random seed: 42
+Total tests: run=9,971 skipped=449
+profile-split-no-interposition-training.txt
+Using random seed: 42
+Total tests: run=9,971 skipped=449
+profile-no-interposition-test-json.txt
+Using random seed: 3162409117
+Total tests: run=252 skipped=3
+profile-patched-no-interposition-test-json.txt
+Using random seed: 1537095122
+Total tests: run=252 skipped=3
+profile-split-no-interposition-test-json.txt
+Using random seed: 3016694999
+Total tests: run=252 skipped=3
+Ran 10 tests in 0.004s
+OK
