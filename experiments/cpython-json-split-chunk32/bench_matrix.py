@@ -20,7 +20,6 @@ from pathlib import Path
 def build_corpora(simdjson_dir: Path) -> list[tuple[str, str, int]]:
     twitter = (simdjson_dir / "jsonexamples" / "twitter.json").read_text(encoding="utf-8").strip()
     citm = (simdjson_dir / "jsonexamples" / "citm_catalog.json").read_text(encoding="utf-8").strip()
-    canada = (simdjson_dir / "jsonexamples" / "canada.json").read_text(encoding="utf-8").strip()
 
     def repeated(unit: str, reps: int, count: int) -> str:
         s = unit * reps
@@ -45,7 +44,6 @@ def build_corpora(simdjson_dir: Path) -> list[tuple[str, str, int]]:
     return [
         ("twitter", twitter, 3),
         ("citm", citm, 2),
-        ("canada", canada, 1),
         (
             "ascii_long",
             repeated("The temperature reading was successfully reported by the sensor. ", 15, 70),
