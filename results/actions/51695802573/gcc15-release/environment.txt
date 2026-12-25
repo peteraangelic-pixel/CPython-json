@@ -1,0 +1,99 @@
+date_utc=2026-12-25T00:41:59Z
+cpython_commit=e67114d12f1301e507ca75b86ab199cafaa92c41
+uname=Linux ip-10-0-143-225 7.0.0-1021-aws #22-Ubuntu SMP PREEMPT Wed Dec  2 13:39:49 UTC 2026 x86_64 GNU/Linux
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+VERSION_ID="26.04"
+ID=ubuntu
+nproc=4
+cc=gcc
+gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+enable_pgo=1
+enable_lto=1
+extra_cflags=-march=x86-64-v3
+variants=main json-only split-scalar
+=== main ===
+configure_arg=--without-ensurepip
+configure_arg=--enable-optimizations
+configure_arg=--with-lto
+configure_arg=CFLAGS=-march=x86-64-v3
+Python 3.16.0a3+dev (e67114d:e67114d, Dec 25 2026, 00:49:34) [GCC 15.2.0]
+CC='gcc'
+CFLAGS='-fno-omit-frame-pointer -mno-omit-leaf-frame-pointer  -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O3 -Wall -march=x86-64-v3  -march=x86-64-v3'
+PY_CFLAGS='-fno-omit-frame-pointer -mno-omit-leaf-frame-pointer  -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O3 -Wall -march=x86-64-v3  -march=x86-64-v3'
+PY_CFLAGS_NODIST='-fno-semantic-interposition -flto -fuse-linker-plugin -ffat-lto-objects -g -std=c11 -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -Wstrict-prototypes -Werror=implicit-function-declaration -fvisibility=hidden -fprofile-use -fprofile-correction -I../../cpython/Include/internal -I../../cpython/Include/internal/mimalloc'
+OPT='-DNDEBUG -g -O3 -Wall'
+LDFLAGS=''
+4981df7097fd0adf7ed7a47eb9fad57fc076d7ed3607d9620cef4f0a6476728b  Modules/_json.cpython-316-x86_64-linux-gnu.so
+=== json-only ===
+configure_arg=--without-ensurepip
+configure_arg=--enable-optimizations
+configure_arg=--with-lto
+configure_arg=CFLAGS=-march=x86-64-v3
+Python 3.16.0a3+dev (e67114d-dirty:e67114d, Dec 25 2026, 00:58:36) [GCC 15.2.0]
+CC='gcc'
+CFLAGS='-fno-omit-frame-pointer -mno-omit-leaf-frame-pointer  -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O3 -Wall -march=x86-64-v3  -march=x86-64-v3'
+PY_CFLAGS='-fno-omit-frame-pointer -mno-omit-leaf-frame-pointer  -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O3 -Wall -march=x86-64-v3  -march=x86-64-v3'
+PY_CFLAGS_NODIST='-fno-semantic-interposition -flto -fuse-linker-plugin -ffat-lto-objects -g -std=c11 -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -Wstrict-prototypes -Werror=implicit-function-declaration -fvisibility=hidden -fprofile-use -fprofile-correction -I../../cpython-json-only/Include/internal -I../../cpython-json-only/Include/internal/mimalloc'
+OPT='-DNDEBUG -g -O3 -Wall'
+LDFLAGS=''
+1e050b6dc8de302d748a72646c15d5c99ab0477445076d3f4a0db4d2098f9de6  Modules/_json.cpython-316-x86_64-linux-gnu.so
+=== split-scalar ===
+configure_arg=--without-ensurepip
+configure_arg=--enable-optimizations
+configure_arg=--with-lto
+configure_arg=CFLAGS=-march=x86-64-v3
+Python 3.16.0a3+dev (e67114d-dirty:e67114d, Dec 25 2026, 01:07:39) [GCC 15.2.0]
+CC='gcc'
+CFLAGS='-fno-omit-frame-pointer -mno-omit-leaf-frame-pointer  -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O3 -Wall -march=x86-64-v3  -march=x86-64-v3'
+PY_CFLAGS='-fno-omit-frame-pointer -mno-omit-leaf-frame-pointer  -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O3 -Wall -march=x86-64-v3  -march=x86-64-v3'
+PY_CFLAGS_NODIST='-fno-semantic-interposition -flto -fuse-linker-plugin -ffat-lto-objects -g -std=c11 -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -Wstrict-prototypes -Werror=implicit-function-declaration -fvisibility=hidden -fprofile-use -fprofile-correction -I../../cpython-split-scalar/Include/internal -I../../cpython-split-scalar/Include/internal/mimalloc'
+OPT='-DNDEBUG -g -O3 -Wall'
+LDFLAGS=''
+93f7efaf7e5b4491978f9b25db83ee2000bf228936c7c2e8f735e7389a77f467  Modules/_json.cpython-316-x86_64-linux-gnu.so
+Architecture:                            x86_64
+CPU op-mode(s):                          32-bit, 64-bit
+Address sizes:                           48 bits physical, 48 bits virtual
+Byte Order:                              Little Endian
+CPU(s):                                  4
+On-line CPU(s) list:                     0-3
+Vendor ID:                               GenuineIntel
+Model name:                              Intel(R) Xeon(R) 6975P-C
+CPU family:                              6
+Model:                                   173
+Thread(s) per core:                      2
+Core(s) per socket:                      2
+Socket(s):                               1
+Stepping:                                1
+BogoMIPS:                                5400.00
+Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq monitor vmx ssse3 fma cx16 pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 wbnoinvd ida arat vnmi avx512vbmi umip pku ospke waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg tme avx512_vpopcntdq rdpid bus_lock_detect cldemote movdiri movdir64b md_clear serialize amx_bf16 avx512_fp16 amx_tile amx_int8 flush_l1d arch_capabilities
+Virtualization:                          VT-x
+Hypervisor vendor:                       KVM
+Virtualization type:                     full
+L1d cache:                               96 KiB (2 instances)
+L1i cache:                               128 KiB (2 instances)
+L2 cache:                                4 MiB (2 instances)
+L3 cache:                                480 MiB (1 instance)
+NUMA node(s):                            1
+NUMA node0 CPU(s):                       0-3
+Vulnerability Gather data sampling:      Not affected
+Vulnerability Ghostwrite:                Not affected
+Vulnerability Indirect target selection: Not affected
+Vulnerability Itlb multihit:             Not affected
+Vulnerability L1tf:                      Not affected
+Vulnerability Mds:                       Not affected
+Vulnerability Meltdown:                  Not affected
+Vulnerability Mmio stale data:           Not affected
+Vulnerability Old microcode:             Not affected
+Vulnerability Reg file data sampling:    Not affected
+Vulnerability Retbleed:                  Not affected
+Vulnerability Spec rstack overflow:      Not affected
+Vulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl
+Vulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization
+Vulnerability Spectre v2:                Mitigation; Enhanced / Automatic IBRS; IBPB conditional; PBRSB-eIBRS Not affected; BHI BHI_DIS_S
+Vulnerability Srbds:                     Not affected
+Vulnerability Tsa:                       Not affected
+Vulnerability Tsx async abort:           Not affected
+Vulnerability Vmscape:                   Not affected
+pinned_cpu=0
+30721e496a8d73cfc50658923c34eb2c0fbe15ee6835005e43ee624d8dedf200  work/simdjson/jsonexamples/twitter.json
+a73e7a883f6ea8de113dff59702975e60119b4b58d451d518a929f31c92e2059  work/simdjson/jsonexamples/citm_catalog.json

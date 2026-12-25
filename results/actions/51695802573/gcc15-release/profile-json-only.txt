@@ -1,0 +1,4 @@
+bdcd4682127a0e48dd1404c146e9a337e8f5eb2a49ac60e333fa99f50fa98d7d  Modules/_json.gcda
+gcc  -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer  -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O3 -Wall -march=x86-64-v3  -march=x86-64-v3 -fno-semantic-interposition -flto -fuse-linker-plugin -ffat-lto-objects -g -std=c11 -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -Wstrict-prototypes -Werror=implicit-function-declaration -fvisibility=hidden -fprofile-use -fprofile-correction -I../../cpython-json-only/Include/internal -I../../cpython-json-only/Include/internal/mimalloc -IObjects -IInclude -IPython -I. -I../../cpython-json-only/Include    -fPIC -c ../../cpython-json-only/Modules/_json.c -o Modules/_json.o
+Using random seed: 42
+Total tests: run=10,625 skipped=469
