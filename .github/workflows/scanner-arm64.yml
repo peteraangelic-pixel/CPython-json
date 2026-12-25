@@ -1,0 +1,69 @@
+name: CPython split-scalar on ARM64
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONHASHSEED: '42'
+      LAB_ROUNDS: '12'
+      RAYON_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: simdjson/simdjson
+          ref: 980f2ad3afb12729157b44ed33d2bac41b67b54b
+          path: work/simdjson
+          persist-credentials: false
+      - name: Build ARM64 base and split-scalar
+        env:
+          BUILD_VARIANTS: 'main split-scalar'
+          CPYTHON_RUN_TESTS: '0'
+          CPYTHON_PGO: '0'
+          CPYTHON_LTO: '0'
+        run: |
+          test "$(uname -m)" = aarch64
+          bash scripts/build-cpython.sh
+      - name: Check correctness and measure json.loads
+        run: |
+          cargo build --release --locked
+          lab=target/release/cpython-json-lab
+          base=work/build/main
+          candidate=work/build/split-scalar
+          twitter=work/simdjson/jsonexamples/twitter.json
+          catalog=work/simdjson/jsonexamples/citm_catalog.json
+          cpu=$(awk '/^Cpus_allowed_list:/{split($2, cpus, /[,-]/); print cpus[1]}' /proc/self/status)
+          {
+            lscpu
+            echo "pinned_cpu=$cpu"
+            sha256sum "$twitter" "$catalog"
+          } >> work/results/environment.txt
+          for variant in main split-scalar; do
+            taskset -c "$cpu" "work/build/$variant/python" -m test test_json |
+              tee "work/results/test-$variant.txt"
+          done
+          "$lab" check "$base/python" "$candidate/python" | tee work/results/check.txt
+          "$base/python" experiments/cpython-json-split-scalar/parity.py \
+            "$base"/Modules/_json.*.so "$candidate"/Modules/_json.*.so |
+              tee work/results/parity.txt
+          LAB_ONLY=json_ascii_text,json_latin1_text,json_bmp_text,json_wide_text,json_mixed_lengths,json_short_fields,json_numbers,json_escaped_text,json_twitter,json_citm_catalog \
+            taskset -c "$cpu" "$lab" scanner-bench "$twitter" work/results/bench.json "$base/python" "$candidate/python" "$catalog"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scanner-arm64-samples
+          path: |
+            work/results/environment.txt
+            work/results/test-*.txt
+            work/results/check.txt
+            work/results/parity.txt
+            work/results/bench.json
