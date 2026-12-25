@@ -138,6 +138,10 @@ wersja 2 wskazuje bajt od razu.
 | `json_small` / `json_short_fields` | +2,6% / +1,9% | — | 9–11/12 |
 | `json_numbers` | −0,25% (**−3,51%** w `paired`) | 1,21 pp | 6/12 (**0/12**) |
 
+Wersja 3 (wersja 2 + NEON) odtworzyła te wyniki na x86-64 w osobnym przebiegu
+([`51707554560`](../results/actions/51707554560/)): +43,10%, +44,43%, +41,77%,
++16,95% i +6,42%, wszystkie 12/12, 30 160 zgodnych przypadków.
+
 Wersja 1 w tej konfiguracji dawała +76,56% na długim ASCII i +2,06% na Twitterze;
 wersja 2 daje +89,95% i +6,35%, a przy tym nie przegrywa niczego bez PGO.
 Do rozstrzygnięcia przed PR zostaje `json_numbers` w trybie `paired` (−3,51%, 0/12)
