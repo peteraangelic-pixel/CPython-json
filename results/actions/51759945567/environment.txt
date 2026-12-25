@@ -1,0 +1,75 @@
+date_utc=2026-12-25T09:04:40Z
+cpython_commit=e67114d12f1301e507ca75b86ab199cafaa92c41
+uname=Linux runnervm0bzw9 7.0.0-1020-azure #21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:19:17 UTC 2026 aarch64 aarch64 aarch64 GNU/Linux
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+VERSION_ID="24.04"
+ID=ubuntu
+nproc=4
+cc=gcc
+gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+enable_pgo=0
+enable_lto=0
+extra_cflags=
+variants=main split-scalar
+=== main ===
+configure_arg=--without-ensurepip
+Python 3.16.0a3+dev (e67114d:e67114d, Dec 25 2026, 09:05:41) [GCC 13.3.0]
+CC='gcc'
+CFLAGS='-fno-omit-frame-pointer -mno-omit-leaf-frame-pointer  -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O3 -Wall'
+PY_CFLAGS='-fno-omit-frame-pointer -mno-omit-leaf-frame-pointer  -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O3 -Wall'
+PY_CFLAGS_NODIST='-std=c11 -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -Wstrict-prototypes -Werror=implicit-function-declaration -fvisibility=hidden  -I../../cpython/Include/internal -I../../cpython/Include/internal/mimalloc'
+OPT='-DNDEBUG -g -O3 -Wall'
+LDFLAGS=''
+30b8f3270e49737020bd50e3a610677475f7424181cd1ba0db1122ed216baf1b  Modules/_json.cpython-316-aarch64-linux-gnu.so
+=== split-scalar ===
+configure_arg=--without-ensurepip
+Python 3.16.0a3+dev (e67114d-dirty:e67114d, Dec 25 2026, 09:06:38) [GCC 13.3.0]
+CC='gcc'
+CFLAGS='-fno-omit-frame-pointer -mno-omit-leaf-frame-pointer  -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O3 -Wall'
+PY_CFLAGS='-fno-omit-frame-pointer -mno-omit-leaf-frame-pointer  -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O3 -Wall'
+PY_CFLAGS_NODIST='-std=c11 -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -Wstrict-prototypes -Werror=implicit-function-declaration -fvisibility=hidden  -I../../cpython-split-scalar/Include/internal -I../../cpython-split-scalar/Include/internal/mimalloc'
+OPT='-DNDEBUG -g -O3 -Wall'
+LDFLAGS=''
+447eb03519c7c2c658e1538c76ce88aafde2752ec04daaece429ea886bf7efca  Modules/_json.cpython-316-aarch64-linux-gnu.so
+Architecture:                            aarch64
+CPU op-mode(s):                          64-bit
+Byte Order:                              Little Endian
+CPU(s):                                  4
+On-line CPU(s) list:                     0-3
+Vendor ID:                               ARM
+Model name:                              Neoverse-V3
+Model:                                   1
+Thread(s) per core:                      1
+Core(s) per socket:                      4
+Socket(s):                               1
+Stepping:                                r0p1
+BogoMIPS:                                2000.00
+Flags:                                   fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 sm3 sm4 asimddp sha512 sve asimdfhm uscat ilrcpc flagm sb paca pacg dcpodp sve2 sveaes svebitperm svesha3 svesm4 flagm2 frint svei8mm svebf16 i8mm bf16 rng ecv afp
+L1d cache:                               256 KiB (4 instances)
+L1i cache:                               256 KiB (4 instances)
+L2 cache:                                12 MiB (4 instances)
+L3 cache:                                96 MiB (1 instance)
+NUMA node(s):                            1
+NUMA node0 CPU(s):                       0-3
+Vulnerability Gather data sampling:      Not affected
+Vulnerability Ghostwrite:                Not affected
+Vulnerability Indirect target selection: Not affected
+Vulnerability Itlb multihit:             Not affected
+Vulnerability L1tf:                      Not affected
+Vulnerability Mds:                       Not affected
+Vulnerability Meltdown:                  Not affected
+Vulnerability Mmio stale data:           Not affected
+Vulnerability Old microcode:             Not affected
+Vulnerability Reg file data sampling:    Not affected
+Vulnerability Retbleed:                  Not affected
+Vulnerability Spec rstack overflow:      Not affected
+Vulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl
+Vulnerability Spectre v1:                Mitigation; __user pointer sanitization
+Vulnerability Spectre v2:                Mitigation; CSV2, but not BHB
+Vulnerability Srbds:                     Not affected
+Vulnerability Tsa:                       Not affected
+Vulnerability Tsx async abort:           Not affected
+Vulnerability Vmscape:                   Not affected
+pinned_cpu=0
+30721e496a8d73cfc50658923c34eb2c0fbe15ee6835005e43ee624d8dedf200  work/simdjson/jsonexamples/twitter.json
+a73e7a883f6ea8de113dff59702975e60119b4b58d451d518a929f31c92e2059  work/simdjson/jsonexamples/citm_catalog.json
