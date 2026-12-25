@@ -35,3 +35,9 @@ SCANNER_PATCH_CATALOG="$CITM_CATALOG" bash experiments/json-scanner-pgo/run.sh \
 Porównanie obejmuje `json.loads()` we wszystkich trzech wariantach w zrównoważonej kolejności oraz osobne porównania każdej łatki z bazą we wspólnym procesie. Wszystkie moduły używają tego samego interpretera. Kontrole obejmują krótkie pola, liczby, sekwencje ucieczki, reprezentacje Unicode o szerokości jednego, dwóch i czterech bajtów oraz oba dokumenty. Poza `test_json` skrypt uruchamia rozszerzony test skanera z łatki i sprawdza zgodność każdej łatki z bazą w 30 160 przypadkach. Split-scalar przechodzi też 7 696 prób bezpośredniego skanowania.
 
 [Wyniki porównania łatki na GCC 15.2.0](../../results/actions/51615897471/)
+
+## Kontrola GCC 14 i pełnych kompilacji z LTO
+
+Workflow **JSON scanner compiler and release checks** uruchamia dwie niezależne próby. Zadanie `gcc14-module` buduje jeden interpreter i trzy moduły profilowe. Zadanie `gcc15-release` buduje trzy pełne interpretery CPythona z PGO i LTO, a standardowy trening ma przypięte ziarno 42. Obie próby mierzą identyczne korpusy po 12 rund na jednym logicznym CPU w każdym zadaniu. Różne maszyny mogą mieć inne bezwzględne czasy.
+
+W zadaniu wydaniowym `CPYTHON_VERIFY_JSON_PGO=1` utrwala program treningowy, weryfikuje plik profilu kompilowanego modułu oraz zachowuje polecenie kompilacji z `-fprofile-use`. Test porównuje `json.loads()` z modułem naturalnie importowanym przez każdy interpreter.
