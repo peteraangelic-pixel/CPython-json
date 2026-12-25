@@ -1,0 +1,10 @@
+--- single long 1-byte value, 256 KiB, no escapes ---
+long_ascii            v0_scalar=   1.7 GB/s  v1_patch8=   4.6 GB/s  v2_swar8=   4.6 GB/s  v5_swarctz=   4.6 GB/s  v3_sse2=  17.3 GB/s  v6_sse2swar=  17.4 GB/s
+long_latin1           v0_scalar=   1.7 GB/s  v1_patch8=   4.6 GB/s  v2_swar8=   4.6 GB/s  v5_swarctz=   4.6 GB/s  v3_sse2=  17.1 GB/s  v6_sse2swar=  16.1 GB/s
+escape_near_end       v0_scalar=   1.7 GB/s  v1_patch8=   4.6 GB/s  v2_swar8=   4.6 GB/s  v5_swarctz=   4.6 GB/s  v3_sse2=  17.3 GB/s  v6_sse2swar=  17.4 GB/s
+--- every string of a document, per-value cost ---
+   (250891 B, 8-byte values)
+short_values_8B       v0_scalar=  5.63 ns/str  v1_patch8=  6.66 ns/str  v2_swar8=  7.23 ns/str  v5_swarctz=  5.13 ns/str  v3_sse2=  2.35 ns/str  v6_sse2swar=  2.36 ns/str
+   (37491 B, 40-byte values)
+medium_values_40B     v0_scalar=  7.28 ns/str  v1_patch8=  7.45 ns/str  v2_swar8=  7.91 ns/str  v5_swarctz=  6.01 ns/str  v3_sse2=  2.62 ns/str  v6_sse2swar=  2.62 ns/str
+fuzz: ok (0 mismatches, 200000 buffers x 2 modes)

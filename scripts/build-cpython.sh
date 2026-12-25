@@ -45,7 +45,7 @@ git -C cpython checkout --detach FETCH_HEAD
 test "$(git -C cpython rev-parse HEAD)" = "$commit"
 
 # Verify each patch applies cleanly on its own before building variants.
-for patch in cpython-import.patch cpython-json.patch; do
+for patch in cpython-import.patch cpython-json.patch cpython-json-v2.patch cpython-json-v3.patch; do
     git -C cpython apply --check "../../deliverables/$patch"
 done
 
@@ -76,8 +76,18 @@ for name in $variants; do
             git -C cpython worktree add --detach "../$source_dir" HEAD
             git -C "$source_dir" apply ../../deliverables/cpython-json.patch
             ;;
+        json-v2)
+            source_dir=cpython-json-v2
+            git -C cpython worktree add --detach "../$source_dir" HEAD
+            git -C "$source_dir" apply ../../deliverables/cpython-json-v2.patch
+            ;;
+        json-v3)
+            source_dir=cpython-json-v3
+            git -C cpython worktree add --detach "../$source_dir" HEAD
+            git -C "$source_dir" apply ../../deliverables/cpython-json-v3.patch
+            ;;
         *)
-            echo "unknown variant: $name (expected main, candidate, import-only, json-only, pgo00, pgo10, pgo01, pgo11)" >&2
+            echo "unknown variant: $name (expected main, candidate, import-only, json-only, json-v2, json-v3, pgo00, pgo10, pgo01, pgo11)" >&2
             exit 1
             ;;
     esac

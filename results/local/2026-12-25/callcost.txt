@@ -1,0 +1,7 @@
+in-process scanstring cost, 400k calls x 7 repetitions, best of 7, taskset -c 1
+--- base ---
+1-byte value     113.21 ns/call
+64-byte value    167.12 ns/call
+--- v3 ---
+1-byte value     117.53 ns/call
+64-byte value    138.65 ns/call

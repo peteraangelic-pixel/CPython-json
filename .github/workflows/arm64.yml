@@ -1,0 +1,127 @@
+name: ARM64 correctness
+
+# Validates the AArch64 (NEON) path of the JSON scanner on real hardware.
+# The Linux workflow builds on x86-64, where the NEON block is compiled out, so
+# this is the only job that executes deliverables/cpython-json-v3.patch's NEON
+# code. macos-14 runners are Apple silicon (arm64).
+#
+# What it does: builds the pinned CPython once, copies the tree for each
+# variant, applies the patch, and rebuilds incrementally (only Modules/_json.c
+# and the link step). Every variant must pass test_json and produce a byte
+# identical dump of 153 728 scanstring outcomes; the script also reports a
+# local timing comparison so the SWAR and NEON paths can be compared on one
+# machine.
+
+on:
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: "Benchmark rounds per corpus (even number, default 6)"
+        default: "6"
+  push:
+    branches: [main]
+    paths:
+      - 'deliverables/cpython-json-v3.patch'
+      - 'scripts/verify-scanstring.py'
+      - 'scripts/make-local-corpora.py'
+      - 'scripts/bench-loads.py'
+      - '.github/workflows/arm64.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  arm64:
+    runs-on: macos-14
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Environment
+        run: |
+          uname -m
+          sysctl -n hw.ncpu
+          cc --version | head -n 1
+          sw_vers
+          mkdir -p work/results
+          {
+            echo "date_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "uname=$(uname -a)"
+            echo "arch=$(uname -m)"
+            echo "nproc=$(sysctl -n hw.ncpu)"
+            echo "cc=$(cc --version | head -n 1)"
+            echo "cpython_commit=e67114d12f1301e507ca75b86ab199cafaa92c41"
+            echo "variants=main json-v2 json-v3"
+          } | tee work/results/environment.txt
+
+      - name: Build main, then the two patched variants incrementally
+        run: |
+          set -euo pipefail
+          git init -q work/cpython
+          git -C work/cpython fetch --depth 1 \
+            https://github.com/python/cpython.git e67114d12f1301e507ca75b86ab199cafaa92c41
+          git -C work/cpython checkout --detach FETCH_HEAD
+          test "$(git -C work/cpython rev-parse HEAD)" = "e67114d12f1301e507ca75b86ab199cafaa92c41"
+
+          # one worktree per variant, all detached at the same commit
+          for name in main json-v2 json-v3; do
+            git -C work/cpython worktree add --detach "../tree-$name" HEAD
+          done
+          git -C work/tree-json-v2 apply "$PWD/deliverables/cpython-json-v2.patch"
+          git -C work/tree-json-v3 apply "$PWD/deliverables/cpython-json-v3.patch"
+
+          # full build of the base tree, then copy it and rebuild incrementally
+          ( cd work/tree-main && ./configure --without-ensurepip > /dev/null && make -j"$(sysctl -n hw.ncpu)" )
+          for name in json-v2 json-v3; do
+            rm -rf "work/build-$name"
+            cp -a work/tree-main "work/build-$name"
+            cp "work/tree-$name/Modules/_json.c" "work/build-$name/Modules/_json.c"
+            cp "work/tree-$name/Lib/test/test_json/test_scanstring.py" \
+               "work/build-$name/Lib/test/test_json/test_scanstring.py"
+            ( cd "work/build-$name" && make -j"$(sysctl -n hw.ncpu)" )
+          done
+          mv work/tree-main work/build-main
+          for name in main json-v2 json-v3; do
+            echo "=== $name ===" | tee -a work/results/environment.txt
+            "work/build-$name/python" -VV | tee -a work/results/environment.txt
+            nm -S "work/build-$name/Modules/_json.o" 2>/dev/null | grep -E 'scanstring' \
+              | tee -a work/results/environment.txt || true
+          done
+
+      - name: test_json on every variant
+        run: |
+          set -euo pipefail
+          for name in main json-v2 json-v3; do
+            "work/build-$name/python" -m test test_json -q 2>&1 | tail -4 | tee "work/results/test-$name.txt"
+            grep -q "Result: SUCCESS" "work/results/test-$name.txt"
+          done
+
+      - name: 153728 scanstring outcomes must be identical
+        run: |
+          set -euo pipefail
+          for name in main json-v2 json-v3; do
+            "work/build-$name/python" scripts/verify-scanstring.py \
+              --dump "work/results/scan-$name.dump" 5000 | tee "work/results/verify-$name.txt"
+          done
+          md5sum work/results/scan-*.dump | tee -a work/results/verify-main.txt
+          cmp work/results/scan-main.dump work/results/scan-json-v2.dump
+          cmp work/results/scan-main.dump work/results/scan-json-v3.dump
+          echo "all variants agree" | tee -a work/results/verify-main.txt
+
+      - name: Local timing on ARM64 (selection only)
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          python3 scripts/make-local-corpora.py work/corpora | tee work/results/corpora.txt
+          python3 scripts/bench-loads.py work/corpora 6 \
+            main=work/build-main/python \
+            swar=work/build-json-v2/python \
+            neon=work/build-json-v3/python | tee work/results/bench-arm64.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arm64-results
+          path: work/results

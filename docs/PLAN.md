@@ -1,6 +1,6 @@
 # Plan wydajności CPythona, JSON i V8
 
-**Następny krok — sprawdzić przenośność zysków split-scalar przy pełnym treningu GCC 14 i w konfiguracji wydaniowej.** Stan bieżący, decyzje i link do próbek są w [krótkim podsumowaniu](STATUS.md). Progi i budżety są propozycją projektu.
+**Następny krok — zmierzyć w CI [wersję 2 łatki JSON](../deliverables/cpython-json-v2.patch) w czterech konfiguracjach PGO i LTO, a potem porównać `pgo00` z `pgo11` w jednym zadaniu.** Stan bieżący, decyzje i link do próbek są w [krótkim podsumowaniu](STATUS.md). Progi i budżety są propozycją projektu.
 
 ## Jak wybieramy pracę
 

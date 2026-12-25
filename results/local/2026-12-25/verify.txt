@@ -1,0 +1,14 @@
+== base ==
+scanstring: 153728 comparisons against pure-Python, 0 mismatches
+dumped 153728 outcomes to /tmp/base.dump
+== v1 ==
+scanstring: 153728 comparisons against pure-Python, 0 mismatches
+dumped 153728 outcomes to /tmp/v1.dump
+== v3 ==
+scanstring: 153728 comparisons against pure-Python, 0 mismatches
+dumped 153728 outcomes to /tmp/v3.dump
+== cross-build dump md5 ==
+83528c99665d275e4fc3e01fc5359bfd  /tmp/base.dump
+83528c99665d275e4fc3e01fc5359bfd  /tmp/v1.dump
+83528c99665d275e4fc3e01fc5359bfd  /tmp/v3.dump
+dumps identical

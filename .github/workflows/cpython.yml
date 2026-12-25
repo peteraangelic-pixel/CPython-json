@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       variants:
-        description: "Space-separated variants: main candidate import-only json-only"
+        description: "Space-separated variants: main candidate import-only json-only json-v2 json-v3"
         default: "main candidate"
       pgo:
         description: "Enable --enable-optimizations --with-lto (0 or 1)"

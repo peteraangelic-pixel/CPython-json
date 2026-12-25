@@ -1,0 +1,18 @@
+date_utc=2026-12-25T00:57:38Z
+host=Linux 6.1.158+ x86_64
+model name	: Intel(R) Xeon(R) Processor @ 2.60GHz
+nproc=2
+cc=cc (Debian 12.2.0-14+deb12u1) 12.2.0
+python_base=Python 3.16.0a3+dev (main, Dec 25 2026, 00:49:33) [GCC 12.2.0]
+cpython_commit=e67114d12f1301e507ca75b86ab199cafaa92c41
+flags=-O3, no PGO, no LTO, taskset -c 1
+variants=base (unpatched), v1 (cpython-json.patch), v3 (cpython-json-v2.patch)
+b1d813095ec4cfa52090b9c1305c9a661c33fea81b4094e97f9447a1f51b0011  corpora/ascii_text.json
+343ab5799695620c540349ad42e8f5d2fff93f5d16d0f50445626ca900146fc3  corpora/escaped_text.json
+2fecac5cd0380c128262fd9f4a97e34986055880abe9878c4d33758b65ec77cb  corpora/latin1_text.json
+977d7e3d30d3954cf1d867479f89623fe08d32fdd88acd2e8ab54ee0fee3ab40  corpora/long_keys.json
+46e697aeb0eb997113dfbe5c9e91392bc5c8631dbfb53104be25a4f2a17edb46  corpora/mixed_lengths.json
+9d6e7934779757de64102c9d2343a94f8a755465e6700465380697b60a68bbea  corpora/numbers.json
+64b6d741953e9ad909f38a97c24d41895900f3281091d00bc2ea393b4528537b  corpora/short_fields.json
+4c7fd359ebc993c9719c8765b6a71d0dc1e1f5e77c174976041016b7d4fdce71  corpora/small.json
+9a58f52d528c4b8e3280d3f43fa79cff8fdc576783077eab11be086db97a3ccd  corpora/wide_text.json
